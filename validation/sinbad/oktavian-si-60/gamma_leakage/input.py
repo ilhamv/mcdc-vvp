@@ -1,4 +1,4 @@
-"""Detector-explicit 3-D model of the SINBAD OKTAVIAN Si-60 experiment.
+"""Detector-explicit 3-D model of the SINBAD OKTAVIAN Si-60 gamma experiment.
 
 The geometry, materials, D-T source law, detectors, and tally grids are defined
 in this file from the detailed benchmark models.  The circular neutron-emission
@@ -20,7 +20,7 @@ import mcdc
 # cosine is measured from the deuteron-beam axis (+y).  The tabulated relative
 # yield and energy are linearly interpolated below and discretized into narrow
 # direction-cosine intervals, preserving their correlation.
-with np.load(Path(__file__).with_name("reference.npz")) as reference:
+with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as reference:
     D_T_DIRECTION_COSINES = reference["mu"]
     D_T_RELATIVE_YIELDS = reference["intensity"]
     D_T_ENERGIES_MEV = reference["energy_mev"]
@@ -29,25 +29,6 @@ SOURCE_ENERGY_SAMPLES_PER_ANGLE = 72
 SOURCE_DISK_RADIUS_CM = 0.3
 SOURCE_BLOCK_HALF_WIDTH_CM = 0.5 * np.sqrt(np.pi) * SOURCE_DISK_RADIUS_CM
 SOURCE_BLOCK_THICKNESS_CM = 0.0011
-
-# Ascending boundaries of the 108 measured Si-60 neutron-leakage bins in
-# oksi-exp.md, Table 3. The 4.299 MeV boundary resolves a one-digit mismatch
-# between adjacent limits in the migrated Markdown table.
-with np.load(Path(__file__).with_name("reference.npz")) as reference:
-    EXPERIMENT_ENERGY_EDGES_MEV = reference["edges_mev"]
-
-VALIDATION_ENERGY_MIN_MEV = 3.0288
-VALIDATION_ENERGY_MAX_MEV = 13.574
-VALIDATION_ENERGY_EDGES_MEV = np.concatenate(
-    (
-        [VALIDATION_ENERGY_MIN_MEV],
-        EXPERIMENT_ENERGY_EDGES_MEV[
-            (EXPERIMENT_ENERGY_EDGES_MEV > VALIDATION_ENERGY_MIN_MEV)
-            & (EXPERIMENT_ENERGY_EDGES_MEV < VALIDATION_ENERGY_MAX_MEV)
-        ],
-        [VALIDATION_ENERGY_MAX_MEV],
-    )
-)
 
 ROOM_TEMPERATURE_K = 293.6
 
@@ -132,7 +113,7 @@ def union(regions):
 # Set model
 # ======================================================================================
 
-simulation = mcdc.Simulation("SINBAD OKTAVIAN Si-60 detector-explicit 3-D model")
+simulation = mcdc.Simulation("SINBAD OKTAVIAN Si-60 gamma-leakage experiment")
 
 # Materials
 # The detailed benchmark model specifies atomic densities in atoms/(barn cm).
@@ -512,7 +493,7 @@ cells = [
     mcdc.Cell(name=name, region=region, fill=fill)
     for name, region, fill in regions_and_fills
 ]
-detector_cell = cells[-1]
+nai_detector_cell = cells[-2]
 
 problem_boundary = mcdc.Surface.Sphere(
     name="Problem boundary", radius=2000.0, boundary_condition="vacuum"
@@ -584,26 +565,14 @@ simulation.set_sources(sources)
 # Set tallies, settings, and run MC/DC
 # ======================================================================================
 
-# Tallies
-# The detector-cell track-length flux is the detailed model's neutron signal.
-# The tally uses complete experimental bins from 3.0288 to 13.574 MeV.
-detector_flux_energy = mcdc.Tally(
-    name="neutron_detector_flux_energy",
-    cell=detector_cell,
-    particle_type="neutron",
-    energy=VALIDATION_ENERGY_EDGES_MEV * 1.0e6,
-    scores=["flux"],
+# The benchmark observable is the neutron-induced photon spectrum in the NaI
+# detector.  MC/DC does not yet support coupled neutron-photon production and
+# photon transport, so defining a neutron tally here would not represent the
+# measured quantity.  Keep the complete experiment-specific geometry and
+# neutron source above ready for the photon-transport implementation, but stop
+# explicitly instead of producing a misleading validation result.
+raise NotImplementedError(
+    "The OKTAVIAN gamma-leakage case requires neutron-induced photon "
+    "production, photon transport, and a photon tally, which MC/DC does not "
+    "yet provide."
 )
-simulation.set_tallies([detector_flux_energy])
-
-# Settings
-# The reference 3-D calculation used five billion histories.  This smaller
-# default checks the model and provides a preliminary spectrum; production C/E
-# requires a convergence study and effective variance reduction.
-simulation.settings.N_particle = 10_000_000
-simulation.settings.N_batch = 30
-simulation.settings.active_bank_buffer = 1_000
-simulation.settings.output_name = "output"
-
-# Run
-simulation.run()
