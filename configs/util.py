@@ -142,7 +142,7 @@ def get_batch_config(platform, user, dry_run=False):
         if not dry_run:
             raise ValueError(
                 f"Platform '{platform['host']}' requires an account. "
-                "Create configs/user_config.py from configs/user_config.py.template."
+                "Create configs/user_config.py from configs/templates/user_config.py."
             )
         account = "UNCONFIGURED"
     batch = {"type": platform["scheduler"], "host": platform["host"], "bank": account}

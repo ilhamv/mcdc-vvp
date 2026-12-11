@@ -17,8 +17,7 @@ Start in this repository root with an MC/DC environment and the [campaign depend
 On a fresh checkout, copy the launch and user configuration templates before editing your settings.
 
 ```bash
-cp -n configs/launch_config.py.template configs/launch_config.py
-cp -n configs/user_config.py.template configs/user_config.py
+cp -n configs/templates/*.py configs/
 ```
 
 For a small fixed-source demonstration, set `configs/launch_config.py` to:
