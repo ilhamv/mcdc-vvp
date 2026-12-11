@@ -1,7 +1,6 @@
 """Read and resolve platform, user, and launch settings for VVP campaigns."""
 
 import math
-from pathlib import Path
 
 import yaml
 
@@ -12,30 +11,15 @@ from configs.platform_config import PLATFORMS
 # ======================================================================================
 
 
-def get_launch_config():
-    """Read the configured suites when running a campaign entry point."""
-    from configs.launch_config import LAUNCH_CONFIG
-
-    return LAUNCH_CONFIG
-
-
-def suite_launch_args(platform):
-    """Select enabled suites and build their command-line overrides."""
-    selected = {}
-    for suite, options in get_launch_config().items():
-        if not options.get("enabled", False):
-            continue
-        args = ["--platform", platform]
-        if platform != "local":
-            nodes = options.get("N_node")
-            if nodes is None:
-                nodes = options.get("N_node_max")
-            if nodes is not None:
-                args.extend(["--N_node", str(nodes)])
-            if options.get("walltime") is not None:
-                args.extend(["--walltime", str(options["walltime"])])
-        selected[suite] = args
-    return selected
+# Global processing and cleanup visit every registered suite.
+ALL_SUITES = (
+    "verification/analytical/multigroup/fixed_source",
+    "verification/analytical/multigroup/k_eigenvalue",
+    "verification/code_to_code/multigroup/fixed_source",
+    "validation/sinbad",
+    "performance/serial",
+    "performance/parallel",
+)
 
 
 # ======================================================================================
@@ -220,20 +204,3 @@ def allocation_metadata(case_nodes, ranks_per_node):
         "N_node": uniform,
         "N_process": uniform * ranks_per_node if uniform else None,
     }
-
-
-# ======================================================================================
-# Result processing
-# ======================================================================================
-
-
-def get_sinbad_root(repo_dir, suite, options):
-    """Resolve a configured SINBAD package path relative to the repository."""
-    path = options.get("sinbad_root")
-    if path is None:
-        if suite == "validation/sinbad":
-            raise ValueError(
-                "Set validation/sinbad sinbad_root in configs/launch_config.py before processing the SINBAD suite."
-            )
-        return None
-    return repo_dir / Path(path).expanduser()

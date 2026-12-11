@@ -21,7 +21,7 @@ if str(REPO_DIR) not in sys.path:
 # Load launch configuration
 # ======================================================================================
 
-from configs.util import platform_names, suite_launch_args
+from configs.util import platform_names
 
 # ======================================================================================
 # Command-line arguments
@@ -36,10 +36,9 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
-active_platform = args.platform
+from configs.launch_config import SUITES
 
-selected_suites = suite_launch_args(active_platform)
-if not selected_suites:
+if not SUITES:
     parser.error("No suites are enabled in the launch configuration.")
 
 
@@ -47,7 +46,7 @@ if not selected_suites:
 # Launch enabled suites
 # ======================================================================================
 
-for suite, arguments in selected_suites.items():
+for suite in SUITES:
     suite_dir = REPO_DIR / suite
     launcher = suite_dir / "launch.py"
 
@@ -58,7 +57,7 @@ for suite, arguments in selected_suites.items():
         raise FileNotFoundError(f"Suite launcher not found: {launcher}")
 
     # Reuse the active interpreter so suite launchers inherit this environment.
-    command = [sys.executable, str(launcher), *arguments]
+    command = [sys.executable, str(launcher), "--platform", args.platform]
 
     print("=" * 80)
     print(f"Launching suite: {suite}")
