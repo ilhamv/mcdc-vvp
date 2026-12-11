@@ -1,5 +1,6 @@
 """Process registered VVP suites and collect their results."""
 
+import argparse
 import shutil
 import subprocess
 import sys
@@ -20,11 +21,17 @@ if str(REPO_DIR) not in sys.path:
 # Load suite configuration
 # ======================================================================================
 
-from configs.util import get_launch_config, get_sinbad_root
+from configs.util import ALL_SUITES
 
 # ======================================================================================
 # Set up results
 # ======================================================================================
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--sinbad_root", type=Path, help="Directory containing the SINBAD packages."
+)
+args = parser.parse_args()
 
 results_dir = REPO_DIR / "results"
 results_dir.mkdir(parents=True, exist_ok=True)
@@ -34,7 +41,7 @@ results_dir.mkdir(parents=True, exist_ok=True)
 # Process registered suites and collect their results
 # ======================================================================================
 
-for suite, options in get_launch_config().items():
+for suite in ALL_SUITES:
     suite_dir = REPO_DIR / suite
     processor = suite_dir / "process.py"
     suite_results = suite_dir / "results"
@@ -51,9 +58,10 @@ for suite, options in get_launch_config().items():
         print("=" * 80)
 
         command = [sys.executable, str(processor)]
-        sinbad_root = get_sinbad_root(REPO_DIR, suite, options)
-        if sinbad_root is not None:
-            command.append(str(sinbad_root))
+        if suite == "validation/sinbad":
+            if args.sinbad_root is None:
+                parser.error("Pass --sinbad_root PATH to process the SINBAD run.")
+            command.append(str(args.sinbad_root.expanduser().resolve()))
 
         subprocess.run(
             command,

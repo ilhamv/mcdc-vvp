@@ -20,13 +20,13 @@ if str(REPO_DIR) not in sys.path:
 # Load suite configuration
 # ======================================================================================
 
-from configs.util import get_launch_config
+from configs.util import ALL_SUITES
 
 # ======================================================================================
 # Clean registered suites
 # ======================================================================================
 
-for suite in get_launch_config():
+for suite in ALL_SUITES:
     suite_dir = REPO_DIR / suite
     cleaner = suite_dir / "cleanup.py"
 
