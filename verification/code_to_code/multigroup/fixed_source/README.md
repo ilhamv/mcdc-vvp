@@ -16,6 +16,5 @@ python launch.py --platform dane
 
 After the study finishes, run `python process.py` to write convergence and comparison plots and animations under `results/`.
 
-For baseline Kobayashi, download its references with `python cases/kobayashi/reference.py`.
-The detector case requires separate detector-capture reference files.
+For Kobayashi, download its references with `python cases/kobayashi/reference.py`.
 See [Verification Workflows](https://mcdc.readthedocs.io/en/dev/project/vvp/campaigns/verification.html) for reference data and processing options.
