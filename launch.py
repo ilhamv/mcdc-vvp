@@ -21,25 +21,21 @@ if str(REPO_DIR) not in sys.path:
 # Load launch configuration
 # ======================================================================================
 
-from configs.util import platform_names
+from configs.util import parse_launch_args
 
 # ======================================================================================
 # Command-line arguments
 # ======================================================================================
 
 parser = argparse.ArgumentParser(description="Launch enabled MC/DC VVP suites.")
-parser.add_argument(
-    "--platform",
-    default="local",
-    choices=platform_names(),
-    help="Launch all enabled suites on this platform (default: local).",
-)
-args = parser.parse_args()
+args, _ = parse_launch_args(parser)
 
 from configs.launch_config import SUITES
 
 if not SUITES:
     parser.error("No suites are enabled in the launch configuration.")
+if args.target == "gpu" and "performance/serial" in SUITES:
+    parser.error("The serial performance suite requires --target cpu.")
 
 
 # ======================================================================================
@@ -57,7 +53,14 @@ for suite in SUITES:
         raise FileNotFoundError(f"Suite launcher not found: {launcher}")
 
     # Reuse the active interpreter so suite launchers inherit this environment.
-    command = [sys.executable, str(launcher), "--platform", args.platform]
+    command = [
+        sys.executable,
+        str(launcher),
+        "--platform",
+        args.platform,
+        "--target",
+        args.target,
+    ]
 
     print("=" * 80)
     print(f"Launching suite: {suite}")

@@ -1,11 +1,18 @@
 """Run one configured SINBAD validation case."""
 
 import argparse
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
 from util import case_directory, load_tasks, output_file
+
+REPO_DIR = Path(__file__).resolve().parents[2]
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+
+from configs.util import existing_output, mcdc_flags
 
 # ======================================================================================
 # Command-line arguments
@@ -22,6 +29,7 @@ parser.add_argument(
     default="",
     help="Process launch command supplied by Maestro.",
 )
+parser.add_argument("--target", choices=("cpu", "gpu"), default="cpu")
 args = parser.parse_args()
 
 
@@ -46,7 +54,7 @@ N_particle = task["N_particle"]
 output = f"output_{N_particle}"
 expected_output = output_file(case_dir, N_particle)
 
-if expected_output.is_file():
+if existing_output(expected_output, args.target):
     print(f"Skip existing output: {args.benchmark}/{args.case}, N={N_particle}")
     raise SystemExit(0)
 
@@ -55,21 +63,22 @@ if expected_output.is_file():
 # Run case
 # ======================================================================================
 
-command = (
-    f"{args.launcher} {sys.executable} input.py "
-    "--mode=numba "
-    f"--N_particle={N_particle} "
-    f"--output={output} "
-    "--no-progress_bar "
-    "--caching"
-).strip()
+command = [
+    *shlex.split(args.launcher),
+    sys.executable,
+    "input.py",
+    *mcdc_flags(args.target),
+    f"--N_particle={N_particle}",
+    f"--output={output}",
+    "--no-progress_bar",
+]
 
 print("=" * 80)
 print(f"Benchmark           : {args.benchmark}")
 print(f"Case                : {args.case}")
 print(f"Particles per batch : {N_particle}")
 print(f"Python              : {sys.executable}")
-print(f"Command             : {command}")
+print(f"Command             : {shlex.join(command)}")
 print("=" * 80)
 
-subprocess.run(command, shell=True, cwd=case_dir, check=True)
+subprocess.run(command, cwd=case_dir, check=True)

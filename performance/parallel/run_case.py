@@ -19,7 +19,7 @@ from util import (
     performance_task,
     task_output_complete,
 )
-from configs.util import platform_names, platform_resources
+from configs.util import mcdc_flags, platform_names, platform_resources
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
@@ -28,9 +28,11 @@ parser.add_argument("--multiplier", type=int, required=True)
 parser.add_argument("--N_particle_base", type=int, required=True)
 parser.add_argument("--launcher", default="")
 parser.add_argument("--platform", choices=platform_names(), required=True)
+parser.add_argument("--target", choices=("cpu", "gpu"), default="cpu")
 args = parser.parse_args()
 
 suite_dir = Path(__file__).resolve().parent
+platform_resources(args.platform, args.target)
 task = performance_task(
     args.name,
     args.N_particle_base,
@@ -46,7 +48,7 @@ output_dir = output_directory(suite_dir, task)
 if not input_file.is_file():
     raise FileNotFoundError(input_file)
 
-if task_output_complete(suite_dir, task):
+if task_output_complete(suite_dir, task, args.target):
     print(f"Skip complete task: {task['name']}")
     raise SystemExit(0)
 
@@ -64,19 +66,14 @@ command = [
     *launcher,
     sys.executable,
     str(input_file),
-    "--mode=numba",
+    *mcdc_flags(args.target, caching=False),
     f"--N_particle={task['N_particle']}",
     f"--output={output_dir / output}",
     "--no-progress_bar",
 ]
-resources = platform_resources(args.platform)
-command.append(f"--target={resources['target']}")
-if resources["target"] == "gpu":
-    command.append("--gpu_state_storage=united")
-
 print("=" * 80)
 print(f"Task                : {task['name']}")
-print(f"Platform / target   : {args.platform} / {resources['target']}")
+print(f"Platform / target   : {args.platform} / {args.target}")
 print(f"Nodes               : {task['N_node']}")
 print(f"Workload multiplier : {task['workload_multiplier']}")
 print(f"Particles per batch : {task['N_particle']}")

@@ -86,3 +86,9 @@ From the repository root, launch with your platform name (shown here for Dane).
 ```bash
 python launch.py --platform dane
 ```
+
+The default target is `cpu`, with one MPI rank per CPU core for scheduled parallel jobs.
+Use `python launch.py --platform tuolumne --target gpu` to run verification, validation, or parallel performance with one rank per GPU on every allocated node.
+Serial performance requires `--target cpu`.
+The task settings still determine the workload, node count, and walltime.
+Move existing case outputs aside before switching targets in the same output directory.

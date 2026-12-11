@@ -123,16 +123,23 @@ def output_directory(suite_directory, task):
     return case_directory(suite_directory, task) / "outputs" / task["platform"]
 
 
-def task_output_complete(suite_directory, task):
+def task_output_complete(suite_directory, task, target="cpu"):
     """Skip matching outputs but reject files from a different calibration."""
     path = output_directory(suite_directory, task) / f"{output_name(task)}.h5"
     if not output_complete(path):
         return False
     with h5py.File(path, "r") as output:
-        ranks = task["N_node"] * platform_resources(task["platform"])["ranks_per_node"]
+        ranks = (
+            task["N_node"]
+            * platform_resources(task["platform"], target)["ranks_per_node"]
+        )
         if (
             int(output["settings/N_particle"][()].item()) != task["N_particle"]
             or int(output["performance/N_rank"][()].item()) != ranks
+            or (
+                "performance/target" in output
+                and output["performance/target"].asstr()[()] != target
+            )
         ):
             raise ValueError(
                 f"Existing output uses different launch settings: {path}. Move it aside before relaunching."

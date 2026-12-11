@@ -38,6 +38,7 @@ parser = argparse.ArgumentParser(
     description="Launch the MC/DC serial-performance suite."
 )
 parser.add_argument("--platform", default="local", choices=platform_names())
+parser.add_argument("--target", choices=("cpu",), default="cpu")
 parser.add_argument(
     "--walltime",
     type=float,

@@ -32,6 +32,18 @@ def platform_names(include_local=True):
     return ("local", *PLATFORMS) if include_local else tuple(PLATFORMS)
 
 
+def parse_launch_args(parser):
+    """Parse the suite options and resolve the requested hardware before submission."""
+    parser.add_argument("--platform", default="local", choices=platform_names())
+    parser.add_argument("--target", default="cpu", choices=("cpu", "gpu"))
+    args = parser.parse_args()
+    try:
+        resources = platform_resources(args.platform, args.target)
+    except ValueError as error:
+        parser.error(str(error))
+    return args, resources
+
+
 def load_suite_tasks(suite_dir, platform, N_node=None):
     """Read a suite's task.yaml and apply the launch overrides."""
     with (suite_dir / "task.yaml").open() as stream:
@@ -126,15 +138,62 @@ def get_batch_config(platform, user, dry_run=False):
     return batch
 
 
-def platform_resources(platform_name):
-    """Choose one rank per GPU or one rank per CPU core for a scaling study."""
+def platform_resources(platform_name, target="cpu"):
+    """Use every CPU core or every GPU on each requested node."""
     platform = get_platform(platform_name)
-    gpus = platform["gpus_per_node"]
+    gpus = platform["gpus_per_node"] if target == "gpu" else 0
+    if target == "gpu" and not gpus:
+        raise ValueError(f"Platform '{platform_name}' has no configured GPUs.")
     return {
-        "target": "gpu" if gpus else "cpu",
+        "target": target,
         "ranks_per_node": gpus or platform["cpu_cores_per_node"],
         "gpus_per_node": gpus,
     }
+
+
+def maestro_resources(platform, resources, nodes):
+    """Request exclusive nodes and bind one MPI rank to each selected device."""
+    ranks = resources["ranks_per_node"]
+    run = {"nodes": nodes, "procs": nodes * ranks, "exclusive": True}
+    if resources["target"] == "gpu":
+        run["gpus"] = 1
+        if platform["scheduler"] == "flux":
+            # An exclusive inner Flux launcher would drop the -g 1 binding.
+            run["exclusive"] = {"allocation": True, "launcher": False}
+    if platform["scheduler"] == "lsf":
+        run.update({"rs per node": ranks, "tasks per rs": 1, "cpus per rs": 1})
+    return run
+
+
+def mcdc_flags(target, caching=True):
+    """Build MC/DC execution flags for a compiled case."""
+    flags = ["--mode=numba", f"--target={target}"]
+    if target == "gpu":
+        flags.extend(["--gpu_state_storage=united", "--clear_cache"])
+    if caching or target == "gpu":
+        flags.append("--caching")
+    return flags
+
+
+def existing_output(path, target):
+    """Prevent a resumed study from reusing results from the other target."""
+    if not path.is_file():
+        return False
+
+    import h5py
+
+    with h5py.File(path, "r") as output:
+        # Verification and validation outputs predating target metadata ran on CPU.
+        saved = (
+            output["performance/target"].asstr()[()]
+            if "performance/target" in output
+            else "cpu"
+        )
+    if saved != target:
+        raise ValueError(
+            f"{path} was generated on {saved}. Move it aside before launching on {target}."
+        )
+    return True
 
 
 # ======================================================================================

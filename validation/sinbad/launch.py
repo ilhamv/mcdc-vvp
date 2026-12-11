@@ -23,12 +23,14 @@ if str(REPO_DIR) not in sys.path:
 
 from configs.util import (
     allocation_metadata,
+    existing_output,
     get_batch_config,
     get_case_walltime,
     get_platform,
     get_task_walltime,
     get_user_config,
-    platform_names,
+    maestro_resources,
+    parse_launch_args,
     resolve_task_resources,
 )
 from util import case_directory, load_tasks, output_file
@@ -38,7 +40,6 @@ from util import case_directory, load_tasks, output_file
 # ======================================================================================
 
 parser = argparse.ArgumentParser(description="Launch the MC/DC VVP SINBAD suite.")
-parser.add_argument("--platform", default="local", choices=platform_names())
 parser.add_argument("--N_node", type=int, default=None, help="Set the number of nodes.")
 parser.add_argument(
     "--walltime",
@@ -46,7 +47,7 @@ parser.add_argument(
     default=None,
     help="Override every case job walltime uniformly, in hours.",
 )
-args = parser.parse_args()
+args, resources = parse_launch_args(parser)
 
 # ======================================================================================
 # Paths and tasks
@@ -76,7 +77,6 @@ tasks = [
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user)
-cpu_cores = platform["cpu_cores_per_node"]
 
 if batch:
     for benchmark, case, task in tasks:
@@ -102,13 +102,13 @@ for benchmark, case, task in tasks:
     if not input_file.is_file():
         raise FileNotFoundError(f"Case input not found: {input_file}")
 
-    if output_file(case_dir, N_particle).is_file():
+    if existing_output(output_file(case_dir, N_particle), args.target):
         skipped_cases.append(name)
         print(f"Skip complete case: {name}")
         continue
 
     safe_name = name.replace("-", "_").replace("/", "__")
-    command = f"{sys.executable} {run_case} --benchmark {benchmark} --case {case}"
+    command = f"{sys.executable} {run_case} --target {args.target} --benchmark {benchmark} --case {case}"
     if batch:
         command += ' --launcher "$(LAUNCHER)"'
 
@@ -117,14 +117,8 @@ for benchmark, case, task in tasks:
     if batch:
         walltime = get_case_walltime(task, platform, args.walltime)
         case_walltimes[name] = walltime
-        run.update(
-            {
-                "nodes": nodes,
-                "walltime": walltime,
-                "procs": nodes * cpu_cores,
-                "exclusive": True,
-            }
-        )
+        run.update(maestro_resources(platform, resources, nodes))
+        run["walltime"] = walltime
 
     steps.append(
         {
@@ -175,7 +169,8 @@ latest_run = maestro_runs[-1]
 launch_config = {
     "platform": args.platform,
     "scheduler": platform["scheduler"],
-    **allocation_metadata(case_nodes, cpu_cores),
+    **resources,
+    **allocation_metadata(case_nodes, resources["ranks_per_node"]),
     "walltime": args.walltime if batch else None,
     "case_walltimes": case_walltimes,
 }
@@ -191,6 +186,7 @@ with (latest_run / "task.yaml").open("w") as file:
 # ======================================================================================
 
 print(f"Platform : {args.platform}")
+print(f"Target   : {args.target}")
 print(f"Nodes    : {launch_config['N_node'] or case_nodes}")
 print(f"Python   : {sys.executable}")
 print(f"Study    : {study_file}")
