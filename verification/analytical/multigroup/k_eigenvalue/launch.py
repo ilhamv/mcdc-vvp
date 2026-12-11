@@ -220,7 +220,6 @@ if batch:
     print(f"Scheduler: {batch['type']}")
     print(f"Account  : {batch['bank']}")
     print(f"Queue    : {batch.get('queue')}")
-    print(f"Reserv.  : {batch.get('reservation')}")
     print("Walltimes:")
     for case_name, walltime in case_walltimes.items():
         print(f"  {case_name}: {walltime}")
