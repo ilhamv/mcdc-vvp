@@ -28,7 +28,6 @@ from configs.util import (
     get_platform,
     get_task_walltime,
     get_user_config,
-    maestro_command,
     platform_names,
     resolve_task_resources,
 )
@@ -77,7 +76,6 @@ tasks = [
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user)
-mcdc_python = user["mcdc_python"]
 cpu_cores = platform["cpu_cores_per_node"]
 
 if batch:
@@ -110,7 +108,7 @@ for benchmark, case, task in tasks:
         continue
 
     safe_name = name.replace("-", "_").replace("/", "__")
-    command = f"{mcdc_python} {run_case} --benchmark {benchmark} --case {case}"
+    command = f"{sys.executable} {run_case} --benchmark {benchmark} --case {case}"
     if batch:
         command += ' --launcher "$(LAUNCHER)"'
 
@@ -160,8 +158,7 @@ if batch:
 with study_file.open("w") as file:
     yaml.dump(study, file, sort_keys=False)
 
-command, env = maestro_command(user, study_file.name)
-subprocess.run(command, cwd=suite_dir, check=True, env=env)
+subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 
 # ======================================================================================
@@ -181,7 +178,6 @@ launch_config = {
     **allocation_metadata(case_nodes, cpu_cores),
     "walltime": args.walltime if batch else None,
     "case_walltimes": case_walltimes,
-    "mcdc_python": mcdc_python,
 }
 
 with (latest_run / "launch_config.yaml").open("w") as file:
@@ -196,7 +192,7 @@ with (latest_run / "task.yaml").open("w") as file:
 
 print(f"Platform : {args.platform}")
 print(f"Nodes    : {launch_config['N_node'] or case_nodes}")
-print(f"Python   : {mcdc_python}")
+print(f"Python   : {sys.executable}")
 print(f"Study    : {study_file}")
 if batch:
     print(f"Scheduler: {batch['type']}")

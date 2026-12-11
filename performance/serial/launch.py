@@ -26,7 +26,6 @@ from configs.util import (
     get_task_walltime,
     get_user_config,
     load_suite_tasks,
-    maestro_command,
     platform_names,
 )
 from util import case_outputs_complete, task_modes
@@ -64,7 +63,6 @@ if not tasks:
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user)
-mcdc_python = user["mcdc_python"]
 
 # ======================================================================================
 # Load tasks
@@ -99,7 +97,7 @@ for case_name, task in tasks.items():
             continue
 
         command = (
-            f"{mcdc_python} {run_case} --name {case_name} --mode {mode} "
+            f"{sys.executable} {run_case} --name {case_name} --mode {mode} "
             f"--platform {args.platform}"
         )
         if batch:
@@ -145,8 +143,7 @@ with study_file.open("w") as stream:
 # Launch Maestro
 # ======================================================================================
 
-command, env = maestro_command(user, study_file.name)
-subprocess.run(command, cwd=suite_dir, check=True, env=env)
+subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 # ======================================================================================
 # Store launch metadata
@@ -168,7 +165,6 @@ launch_config = {
     "N_process": 1,
     "walltime": args.walltime if batch else None,
     "case_walltimes": case_walltimes,
-    "mcdc_python": mcdc_python,
     "output_layout": 2,
 }
 with (latest_run / "launch_config.yaml").open("w") as stream:
@@ -183,7 +179,7 @@ with (latest_run / "task.yaml").open("w") as stream:
 print(f"Platform : {args.platform}")
 print("Nodes    : 1")
 print("Procs    : 1")
-print(f"Python   : {mcdc_python}")
+print(f"Python   : {sys.executable}")
 print(f"Jobs     : {len(steps)} (one per case and mode)")
 print(f"Skipped  : {len(skipped_tasks)}")
 print(f"Study    : {study_file}")

@@ -1,8 +1,6 @@
 """Read and resolve platform, user, and launch settings for VVP campaigns."""
 
 import math
-import os
-import sys
 from pathlib import Path
 
 import yaml
@@ -111,7 +109,7 @@ def get_platform(name):
 
 
 def get_user_config(platform_name):
-    """Resolve account settings and Python interpreters for this platform."""
+    """Read the account and queue for this platform."""
     try:
         from configs.user_config import USER_CONFIG
     except ModuleNotFoundError as error:
@@ -120,15 +118,9 @@ def get_user_config(platform_name):
         USER_CONFIG = {}
 
     settings = USER_CONFIG.get(platform_name, {})
-    python = settings.get("mcdc_python")
-    maestro = settings.get("maestro_python") if platform_name != "local" else None
     return {
         "account": settings.get("account"),
         "queue": settings.get("queue"),
-        "mcdc_python": (
-            sys.executable if python is None else str(Path(python).expanduser())
-        ),
-        "maestro_python": None if maestro is None else str(Path(maestro).expanduser()),
     }
 
 
@@ -212,20 +204,8 @@ def get_case_walltime(task, platform, walltime_override=None):
 
 
 # ======================================================================================
-# Maestro invocation and allocation metadata
+# Allocation metadata
 # ======================================================================================
-
-
-def maestro_command(user, study_name):
-    """Build the Maestro invocation and its environment for the chosen interpreter."""
-    env = os.environ.copy()
-    python = user["maestro_python"]
-    if python is None:
-        return ["maestro", "run", study_name], env
-    env["PATH"] = os.pathsep.join(
-        (str(Path(python).parent), env.get("PATH", os.defpath))
-    )
-    return [python, "-m", "maestrowf.maestro", "run", study_name], env
 
 
 def allocation_metadata(case_nodes, ranks_per_node):
