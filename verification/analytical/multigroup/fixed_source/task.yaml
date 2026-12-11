@@ -48,15 +48,15 @@ azurv1:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.46
+  walltime: 0.43
 
 azurv1-basic_techniques:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.46
 
@@ -64,15 +64,15 @@ azurv1-weight_windows:
   logN_min: 4
   logN_max: 6
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.43
+  walltime: 0.46
 
 azurv1-census:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.48
 
@@ -80,7 +80,7 @@ azurv1-census-tally:
   logN_min: 4
   logN_max: 6
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.46
 
@@ -88,15 +88,15 @@ azurv1_sub:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.46
+  walltime: 0.43
 
 azurv1_super:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.51
 
@@ -104,23 +104,23 @@ slab_absorbium:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.46
+  walltime: 0.48
 
 slab_isobeam_td:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.48
+  walltime: 0.46
 
 inf_shem361:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.56
 
@@ -128,7 +128,7 @@ inf_shem361-weight_windows:
   logN_min: 3
   logN_max: 5
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.46
 
@@ -136,30 +136,30 @@ inf_shem361_td:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.61
+  walltime: 0.58
 
 inf_shem361_td-census:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.83
+  walltime: 0.81
 
 reed:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
-  walltime: 0.43
+  walltime: 0.41
 
 mms_two_group_slab:
   logN_min: 4
   logN_max: 6
   N_task: 7
-  # Calibration: Dane, [short commit tag, and date time]
+  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
   N_node: 1
   walltime: 0.43
