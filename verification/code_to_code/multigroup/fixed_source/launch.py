@@ -30,7 +30,6 @@ from configs.util import (
     get_task_walltime,
     get_user_config,
     load_suite_tasks,
-    maestro_command,
     platform_names,
 )
 from verification.util import case_outputs_complete
@@ -79,7 +78,6 @@ if not tasks:
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user)
-mcdc_python = user["mcdc_python"]
 cpu_cores = platform["cpu_cores_per_node"]
 
 
@@ -112,7 +110,7 @@ for case_name, task in tasks.items():
     # Normalize case names into stable Maestro step identifiers.
     safe_case_name = case_name.replace("-", "_")
 
-    command = f"{mcdc_python} {run_case} --name {case_name}"
+    command = f"{sys.executable} {run_case} --name {case_name}"
 
     # Maestro replaces LAUNCHER with the scheduler-specific process launcher.
     if batch:
@@ -170,8 +168,7 @@ with study_file.open("w") as f:
 # Launch Maestro
 # ======================================================================================
 
-command, env = maestro_command(user, study_file.name)
-subprocess.run(command, cwd=suite_dir, check=True, env=env)
+subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 
 # ======================================================================================
@@ -195,7 +192,6 @@ launch_config = {
     **allocation_metadata(case_nodes, cpu_cores),
     "walltime": args.walltime if batch else None,
     "case_walltimes": case_walltimes,
-    "mcdc_python": mcdc_python,
 }
 
 # Snapshot the effective launch and task configuration with the generated run.
@@ -213,7 +209,7 @@ with (latest_run / "task.yaml").open("w") as f:
 
 print(f"Platform : {args.platform}")
 print(f"Nodes    : {launch_config['N_node'] or case_nodes}")
-print(f"Python   : {mcdc_python}")
+print(f"Python   : {sys.executable}")
 print(f"Study    : {study_file}")
 
 if batch:

@@ -27,7 +27,6 @@ from configs.util import (
     get_task_walltime,
     get_user_config,
     load_suite_tasks,
-    maestro_command,
     platform_names,
     platform_resources,
 )
@@ -81,7 +80,6 @@ if not task_config:
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user, dry_run=args.dry_run)
-mcdc_python = user["mcdc_python"]
 resources = platform_resources(args.platform)
 
 # ======================================================================================
@@ -116,7 +114,7 @@ for task in tasks:
         continue
 
     command = (
-        f"{shlex.quote(mcdc_python)} {shlex.quote(str(run_case))} "
+        f"{shlex.quote(sys.executable)} {shlex.quote(str(run_case))} "
         f"--name {shlex.quote(task['case'])} "
         f"--platform {args.platform} "
         f"--nodes {task['N_node']} "
@@ -189,7 +187,7 @@ print(f"GPUs     : {resources['gpus_per_node']} per node")
 print(f"Tasks    : {len(steps)}")
 print(f"Skipped  : {len(skipped_tasks)}")
 print(f"Study    : {study_file}")
-print(f"Python   : {mcdc_python}")
+print(f"Python   : {sys.executable}")
 print(f"Scheduler: {platform['scheduler']}")
 if batch:
     print(f"Account  : {batch['bank']}")
@@ -206,8 +204,7 @@ if args.dry_run or not steps:
 # Launch Maestro
 # ======================================================================================
 
-command, env = maestro_command(user, study_file.name)
-subprocess.run(command, cwd=suite_dir, check=True, env=env)
+subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 # ======================================================================================
 # Store launch metadata
@@ -230,7 +227,6 @@ launch_config = {
     "output_layout": 2,
     "walltime": args.walltime if batch else None,
     "task_walltimes": case_walltimes,
-    "mcdc_python": mcdc_python,
 }
 latest_run = maestro_runs[-1]
 with (latest_run / "launch_config.yaml").open("w") as stream:
