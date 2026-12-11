@@ -125,7 +125,6 @@ def get_user_config(platform_name):
     return {
         "account": settings.get("account"),
         "queue": settings.get("queue"),
-        "reservation": settings.get("reservation"),
         "mcdc_python": (
             sys.executable if python is None else str(Path(python).expanduser())
         ),
@@ -146,9 +145,8 @@ def get_batch_config(platform, user, dry_run=False):
             )
         account = "UNCONFIGURED"
     batch = {"type": platform["scheduler"], "host": platform["host"], "bank": account}
-    for key in ("queue", "reservation"):
-        if user.get(key) is not None:
-            batch[key] = user[key]
+    if user.get("queue") is not None:
+        batch["queue"] = user["queue"]
     return batch
 
 

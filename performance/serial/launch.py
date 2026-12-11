@@ -192,7 +192,6 @@ if batch:
     print(f"Scheduler: {platform['scheduler']}")
     print(f"Account  : {batch['bank']}")
     print(f"Queue    : {batch.get('queue')}")
-    print(f"Reserv.  : {batch.get('reservation')}")
     print("Exclusive: True")
     print("Walltimes:")
     for case_name, walltime in case_walltimes.items():
