@@ -27,8 +27,8 @@ from configs.util import (
     get_task_walltime,
     get_user_config,
     load_suite_tasks,
-    platform_names,
-    platform_resources,
+    maestro_resources,
+    parse_launch_args,
 )
 from util import (
     case_directory,
@@ -43,7 +43,6 @@ from util import (
 parser = argparse.ArgumentParser(
     description="Launch the MC/DC parallel-performance suite."
 )
-parser.add_argument("--platform", choices=platform_names(), default="local")
 parser.add_argument(
     "--N_node_max",
     "--N_node",
@@ -62,7 +61,7 @@ parser.add_argument(
     default=None,
     help="Override every matrix job walltime uniformly, in hours.",
 )
-args = parser.parse_args()
+args, resources = parse_launch_args(parser)
 
 
 # ======================================================================================
@@ -80,7 +79,6 @@ if not task_config:
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user, dry_run=args.dry_run)
-resources = platform_resources(args.platform)
 
 # ======================================================================================
 # Load tasks
@@ -108,7 +106,7 @@ for task in tasks:
     input_file = case_dir / "input.py"
     if not input_file.is_file():
         raise FileNotFoundError(f"Performance input not found: {input_file}")
-    if task_output_complete(suite_dir, task):
+    if task_output_complete(suite_dir, task, args.target):
         skipped_tasks.append(task["name"])
         print(f"Skip complete task: {task['name']}")
         continue
@@ -116,7 +114,7 @@ for task in tasks:
     command = (
         f"{shlex.quote(sys.executable)} {shlex.quote(str(run_case))} "
         f"--name {shlex.quote(task['case'])} "
-        f"--platform {args.platform} "
+        f"--platform {args.platform} --target {args.target} "
         f"--nodes {task['N_node']} "
         f"--multiplier {task['workload_multiplier']} "
         f"--N_particle_base {task['N_particle_base']}"
@@ -127,10 +125,8 @@ for task in tasks:
         case_walltimes[task["name"]] = walltime
         run.update(
             cmd=command + ' --launcher "$(LAUNCHER)"',
-            nodes=task["N_node"],
-            procs=task["N_node"] * resources["ranks_per_node"],
             walltime=walltime,
-            exclusive=True,
+            **maestro_resources(platform, resources, task["N_node"]),
         )
     steps.append(
         {
@@ -142,20 +138,6 @@ for task in tasks:
             "run": run,
         }
     )
-    if resources["target"] == "gpu":
-        run["gpus"] = 1
-        if platform["scheduler"] == "flux":
-            # Exclusive allocation reserves whole nodes. A nonexclusive inner
-            # launcher preserves Flux's explicit one-GPU-per-rank binding.
-            run["exclusive"] = {"allocation": True, "launcher": False}
-        elif platform["scheduler"] == "lsf":
-            run.update(
-                {
-                    "rs per node": resources["ranks_per_node"],
-                    "tasks per rs": 1,
-                    "cpus per rs": 1,
-                }
-            )
 
 study = {
     "description": {

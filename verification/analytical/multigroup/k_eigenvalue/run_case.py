@@ -1,12 +1,19 @@
 """Run one analytical k-eigenvalue case over its active-cycle study."""
 
 import argparse
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
 import yaml
+
+REPO_DIR = Path(__file__).resolve().parents[4]
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+
+from configs.util import existing_output, mcdc_flags
 
 # ======================================================================================
 # Command-line arguments
@@ -22,6 +29,7 @@ parser.add_argument(
     default="",
     help="Process launch command supplied by Maestro.",
 )
+parser.add_argument("--target", choices=("cpu", "gpu"), default="cpu")
 args = parser.parse_args()
 
 
@@ -63,24 +71,25 @@ for N_active in active_cycle_counts:
     output = f"output_{N_active}"
     output_file = case_dir / f"{output}.h5"
 
-    if output_file.is_file():
+    if existing_output(output_file, args.target):
         print(f"Skip existing output: {args.name}, N_active={N_active}")
         continue
 
-    command = (
-        f"{args.launcher} {sys.executable} input.py "
-        "--mode=numba "
-        f"--N_active={N_active} "
-        f"--output={output} "
-        "--no-progress_bar "
-        "--caching"
-    ).strip()
+    command = [
+        *shlex.split(args.launcher),
+        sys.executable,
+        "input.py",
+        *mcdc_flags(args.target),
+        f"--N_active={N_active}",
+        f"--output={output}",
+        "--no-progress_bar",
+    ]
 
     print("=" * 80)
     print(f"Case    : {args.name}")
     print(f"N_active: {N_active}")
     print(f"Python  : {sys.executable}")
-    print(f"Command : {command}")
+    print(f"Command : {shlex.join(command)}")
     print("=" * 80)
 
-    subprocess.run(command, shell=True, cwd=case_dir, check=True)
+    subprocess.run(command, cwd=case_dir, check=True)

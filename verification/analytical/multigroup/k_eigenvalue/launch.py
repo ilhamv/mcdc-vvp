@@ -31,7 +31,8 @@ from configs.util import (
     get_task_walltime,
     get_user_config,
     load_suite_tasks,
-    platform_names,
+    maestro_resources,
+    parse_launch_args,
 )
 from verification.util import case_outputs_complete
 
@@ -42,7 +43,6 @@ from verification.util import case_outputs_complete
 parser = argparse.ArgumentParser(
     description="Launch the MC/DC VVP analytical multigroup k-eigenvalue suite."
 )
-parser.add_argument("--platform", default="local", choices=platform_names())
 parser.add_argument(
     "--N_node",
     type=int,
@@ -55,7 +55,7 @@ parser.add_argument(
     default=None,
     help="Override every case job walltime uniformly, in hours.",
 )
-args = parser.parse_args()
+args, resources = parse_launch_args(parser)
 
 # ======================================================================================
 # Paths
@@ -78,7 +78,6 @@ if not tasks:
 platform = get_platform(args.platform)
 user = get_user_config(args.platform)
 batch = get_batch_config(platform, user)
-cpu_cores = platform["cpu_cores_per_node"]
 
 
 if batch:
@@ -108,14 +107,14 @@ for case_name, task in tasks.items():
     ).astype(int)
 
     # Do not allocate a Maestro step when every sampling level is already present.
-    if case_outputs_complete(case_dir, counts):
+    if case_outputs_complete(case_dir, counts, args.target):
         skipped_cases.append(case_name)
         print(f"Skip complete case: {case_name}")
         continue
 
     # Normalize case names into stable Maestro step identifiers.
     safe_case_name = case_name.replace("-", "_")
-    command = f"{sys.executable} {run_case} --name {case_name}"
+    command = f"{sys.executable} {run_case} --target {args.target} --name {case_name}"
 
     # Maestro replaces LAUNCHER with the scheduler-specific process launcher.
     if batch:
@@ -126,12 +125,10 @@ for case_name, task in tasks.items():
 
     # Scheduled studies require explicit resources; local studies run directly.
     if batch:
-        run["nodes"] = nodes
+        run.update(maestro_resources(platform, resources, nodes))
         walltime = get_case_walltime(task, platform, args.walltime)
         run["walltime"] = walltime
         case_walltimes[case_name] = walltime
-        run["procs"] = nodes * cpu_cores
-        run["exclusive"] = True
 
     steps.append(
         {
@@ -190,7 +187,8 @@ latest_run = maestro_runs[-1]
 launch_config = {
     "platform": args.platform,
     "scheduler": platform["scheduler"],
-    **allocation_metadata(case_nodes, cpu_cores),
+    **resources,
+    **allocation_metadata(case_nodes, resources["ranks_per_node"]),
     "walltime": args.walltime if batch else None,
     "case_walltimes": case_walltimes,
 }
@@ -208,6 +206,7 @@ with (latest_run / "task.yaml").open("w") as f:
 # ======================================================================================
 
 print(f"Platform : {args.platform}")
+print(f"Target   : {args.target}")
 print(f"Nodes    : {launch_config['N_node'] or case_nodes}")
 print(f"Python   : {sys.executable}")
 print(f"Study    : {study_file}")
