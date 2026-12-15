@@ -27,7 +27,9 @@ def main():
     """Process selected studies into detailed curves and a common-workload summary."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "maestro_runs", nargs="*", help="Saved studies; default: latest per platform."
+        "maestro_runs",
+        nargs="*",
+        help="Saved studies; default: latest per platform and target.",
     )
     parser.add_argument(
         "--workload_factor",
@@ -83,7 +85,13 @@ def main():
     # Export measurements and matched-workload summaries.
     for comparison, group in sorted(groups.items()):
         group.sort(
-            key=lambda r: (r["platform"], r["method"], r["N_node"], r["N_history"])
+            key=lambda r: (
+                r["platform"],
+                r["target"],
+                r["method"],
+                r["N_node"],
+                r["N_history"],
+            )
         )
         destination = results_dir / comparison
         destination.mkdir()
@@ -105,7 +113,7 @@ def main():
 
 
 def saved_studies(suite_dir, requested):
-    """Read explicit studies or select the latest saved study for each platform."""
+    """Read explicit studies or select the latest saved study for each platform and target."""
     paths = [Path(path).expanduser() for path in requested]
     if not paths:
         paths = sorted(suite_dir.glob("maestro_run_*"), key=lambda p: p.stat().st_mtime)
@@ -126,7 +134,11 @@ def saved_studies(suite_dir, requested):
             launch = yaml.safe_load(stream)
         with task_file.open() as stream:
             tasks = yaml.safe_load(stream)
-        key = str(path) if requested else launch["platform"]
+        key = (
+            str(path)
+            if requested
+            else (launch["platform"], launch.get("target", "cpu"))
+        )
         selected[key] = (path, launch, tasks)
     if not selected:
         raise FileNotFoundError("No saved parallel-performance studies found.")
@@ -139,21 +151,21 @@ def collect_records(suite_dir, studies):
     seen = set()
     for study, launch, settings in studies:
         platform = launch["platform"]
+        target = launch.get("target", "cpu")
+        layout = launch.get("output_layout", 1)
         for task in performance_tasks(settings, launch["N_node_max"], platform):
-            if launch.get("output_layout", 1) == 1:
-                # Legacy outputs are read only when a saved study identifies them.
-                output_file = (
-                    suite_dir
-                    / "cases"
-                    / task["case"]
-                    / (
-                        f"output_n{task['N_node']:03d}_m{task['workload_multiplier']:02d}.h5"
+            output_dir = output_directory(suite_dir, task)
+            if layout == 3:
+                output_file = output_dir / f"{output_name(task, target)}.h5"
+            elif layout in (1, 2):
+                # Older studies used shared filenames without a target.
+                suffix = f"n{task['N_node']:03d}_m{task['workload_multiplier']:02d}.h5"
+                if layout == 1:
+                    output_file = (
+                        suite_dir / "cases" / task["case"] / f"output_{suffix}"
                     )
-                )
-            elif launch["output_layout"] == 2:
-                output_file = (
-                    output_directory(suite_dir, task) / f"{output_name(task)}.h5"
-                )
+                else:
+                    output_file = output_dir / f"output_{platform}_{suffix}"
             else:
                 raise ValueError(f"Unknown output layout in {study}.")
             if not output_file.is_file():
@@ -173,7 +185,7 @@ def collect_records(suite_dir, studies):
                     raise ValueError(f"Particle count mismatch in {output_file}.")
                 record = {key: value for key, value in task.items() if key != "name"}
                 record.update(
-                    target=launch.get("target", "cpu"),
+                    target=target,
                     source_study=study.name,
                     output_file=str(output_file.relative_to(suite_dir)),
                     N_batch=int(output["settings/N_batch"][()].item()),
@@ -231,6 +243,7 @@ def add_precision(suite_dir, records):
             r["N_history"],
             -r["N_node"],
             r["platform"],
+            r["target"],
             r["method"],
             r["case"],
         ),
@@ -249,6 +262,7 @@ def add_precision(suite_dir, records):
         record.update(
             reference_file=reference["output_file"],
             reference_platform=reference["platform"],
+            reference_target=reference["target"],
             reference_method=reference["method"],
             reference_case=reference["case"],
             reference_N_node=reference["N_node"],

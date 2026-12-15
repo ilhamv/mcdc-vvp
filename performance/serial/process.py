@@ -104,6 +104,7 @@ def saved_studies(suite_dir, requested):
 def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
     """Process one platform's latest selected serial-performance study."""
     platform = launch_config["platform"]
+    layout = launch_config.get("output_layout", 1)
     platform_results = results_dir / platform
     platform_results.mkdir()
     shutil.copy2(maestro_run / "launch_config.yaml", platform_results)
@@ -113,9 +114,9 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
     for case_name, task in tasks.items():
         modes = task_modes(task)
         case_dir = suite_dir / "cases" / case_name
-        if launch_config.get("output_layout", 1) == 1:
+        if layout == 1:
             case_output_dir = case_dir
-        elif launch_config["output_layout"] == 2:
+        elif layout in (2, 3):
             case_output_dir = output_directory(case_dir, platform)
         else:
             raise ValueError(f"Unknown output layout in {maestro_run}.")
@@ -126,7 +127,11 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
         for mode in modes:
             for N_particle in task_particle_counts(task, mode):
                 N_particle = int(N_particle)
-                output_file = case_output_dir / f"{output_name(mode, N_particle)}.h5"
+                if layout == 3:
+                    output = output_name(mode, N_particle)
+                else:
+                    output = f"output_{mode}_{N_particle}"
+                output_file = case_output_dir / f"{output}.h5"
                 if not output_file.is_file():
                     print(
                         f"Skip incomplete point: {platform}, {case_name}, "

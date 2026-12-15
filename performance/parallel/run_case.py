@@ -49,7 +49,7 @@ task = performance_task(
 )
 case_dir = case_directory(suite_dir, task)
 input_file = case_dir / "input.py"
-output = output_name(task)
+output = output_name(task, args.target)
 output_dir = output_directory(suite_dir, task)
 
 if not input_file.is_file():

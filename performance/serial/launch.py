@@ -151,7 +151,8 @@ launch_config = {
     "N_process": 1,
     "walltime": None if run_local else args.walltime,
     "case_walltimes": case_walltimes,
-    "output_layout": 2,
+    "target": args.target,
+    "output_layout": 3,
 }
 with (latest_run / "launch_config.yaml").open("w") as stream:
     yaml.dump(launch_config, stream, sort_keys=False)

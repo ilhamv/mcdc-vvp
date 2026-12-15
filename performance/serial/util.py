@@ -59,4 +59,4 @@ def output_directory(case_dir, platform):
 
 def output_name(mode, N_particle):
     """Return the case-local output name for one mode and particle count."""
-    return f"output_{mode}_{int(N_particle)}"
+    return f"output_cpu_{mode}_{int(N_particle)}"

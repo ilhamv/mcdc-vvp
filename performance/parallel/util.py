@@ -72,7 +72,7 @@ def performance_task(case_name, N_particle_base, N_node, multiplier, platform="d
 
 def task_output_complete(suite_directory, task, target="cpu"):
     """Skip matching outputs but reject files from a different calibration."""
-    path = output_directory(suite_directory, task) / f"{output_name(task)}.h5"
+    path = output_directory(suite_directory, task) / f"{output_name(task, target)}.h5"
     if not output_complete(path):
         return False
     with h5py.File(path, "r") as output:
@@ -110,6 +110,9 @@ def output_directory(suite_directory, task):
     return case_directory(suite_directory, task) / "outputs" / task["platform"]
 
 
-def output_name(task):
+def output_name(task, target):
     """Return the unique case-local output name for one matrix point."""
-    return f"output_{task['platform']}_n{task['N_node']:03d}_m{task['workload_multiplier']:02d}"
+    return (
+        f"output_{task['platform']}_{target}"
+        f"_n{task['N_node']:03d}_m{task['workload_multiplier']:02d}"
+    )

@@ -59,7 +59,9 @@ def scaling_summary(records, comparison, destination, factor, steps):
     print(f"{comparison}: {note}")
     figure, axes = plt.subplots(1, 2, figsize=(14, 6))
     figure.suptitle(f"{comparison}: Performance level + scaling evidence", fontsize=16)
-    groups = sorted({(r["platform"], r["method"]) for r in rows})
+    groups = defaultdict(list)
+    for row in rows:
+        groups[(row["platform"], row["target"], row["method"])].append(row)
     if not rows:
         for axis in axes:
             axis.text(
@@ -76,16 +78,13 @@ def scaling_summary(records, comparison, destination, factor, steps):
         ("Tracking rate [histories/s/node]", r"FOM [$\%^{-2}$/s/node]"),
     ):
         labels = []
-        max_bars = max(
-            (sum((r["platform"], r["method"]) == g for r in rows) for g in groups),
-            default=1,
-        )
+        max_bars = max(map(len, groups.values()), default=1)
         width = 0.82 / max_bars
-        for group_index, group in enumerate(groups):
-            points = [r for r in rows if (r["platform"], r["method"]) == group]
+        for group_index, (group, points) in enumerate(groups.items()):
+            platform, target, method = group
             main_index = next(i for i, r in enumerate(points) if r["role"] == "main")
             labels.append(
-                f"{group[0]}\n{group[1]}\nM: {points[main_index]['N_node']} nodes"
+                f"{platform} {target.upper()}\n{method}\nM: {points[main_index]['N_node']} nodes"
             )
             for i, row in enumerate(points):
                 x = group_index - len(points) * width / 2 + (i + 0.5) * width
@@ -159,10 +158,11 @@ def scaling_summary(records, comparison, destination, factor, steps):
 
 # Measured performance curves
 def grouped_curves(records):
-    """Group measured points by platform, method, and allocation."""
+    """Group measured points by platform, target, method, and allocation."""
     curves = defaultdict(list)
     for record in records:
-        curves[(record["platform"], record["method"], record["N_node"])].append(record)
+        group = (record["platform"], record["target"], record["method"])
+        curves[(*group, record["N_node"])].append(record)
     for key, curve in curves.items():
         curve.sort(key=lambda r: r["N_history"])
         if len({r["N_history"] for r in curve}) != len(curve):
@@ -172,10 +172,10 @@ def grouped_curves(records):
 
 def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
     """Draw measurements with consistent group colors and node-count styles."""
-    groups = sorted({key[:2] for key in curves})
-    nodes = sorted({key[2] for key in curves})
-    for (platform, method, count), curve in curves.items():
-        color = COLORS[groups.index((platform, method)) % len(COLORS)]
+    groups = sorted({key[:-1] for key in curves})
+    nodes = sorted({key[-1] for key in curves})
+    for (platform, target, method, count), curve in curves.items():
+        color = COLORS[groups.index((platform, target, method)) % len(COLORS)]
         values = np.array([r[metric] for r in curve], dtype=float)
         values[~np.isfinite(values) | (values <= 0)] = np.nan
         axis.plot(
@@ -186,7 +186,7 @@ def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
             marker="o",
             markerfacecolor="none",
             markersize=4,
-            label=f"{platform} · {method} · {count} node{'s' if count != 1 else ''}",
+            label=f"{platform} {target.upper()} · {method} · {count} node{'s' if count != 1 else ''}",
         )
     axis.set_xscale("log")
     valid = any(
@@ -215,9 +215,9 @@ def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
 # Workload selection and interpolation
 def summary_points(curves, factor, steps):
     """Choose shared workloads for both wings, stopping before extrapolation."""
-    groups = sorted({key[:2] for key in curves})
+    groups = sorted({key[:-1] for key in curves})
     maximum_nodes = {
-        group: max(key[2] for key in curves if key[:2] == group) for group in groups
+        group: max(key[-1] for key in curves if key[:-1] == group) for group in groups
     }
     h_max = min(curve[-1]["histories_per_node"] for curve in curves.values())
     h_min = max(curve[0]["histories_per_node"] for curve in curves.values())
@@ -232,17 +232,17 @@ def summary_points(curves, factor, steps):
     )
     workloads = []
     for step in range(1, steps + 1):
-        target = h_max / factor**step
-        if target < right_min:
+        workload = h_max / factor**step
+        if workload < right_min:
             break
-        workloads.append(target)
+        workloads.append(workload)
     rows = []
-    for platform, method in groups:
-        max_nodes = maximum_nodes[(platform, method)]
+    for group, max_nodes in maximum_nodes.items():
+        platform, target, method = group
         selections = [
-            (key[2], h_max, "weak", str(key[2]))
+            (key[-1], h_max, "weak", str(key[-1]))
             for key in curves
-            if key[:2] == (platform, method) and key[2] < max_nodes
+            if key[:-1] == group and key[-1] < max_nodes
         ]
         selections.append((max_nodes, h_max, "main", "M"))
         selections.extend(
@@ -252,12 +252,13 @@ def summary_points(curves, factor, steps):
             rows.append(
                 {
                     "platform": platform,
+                    "target": target,
                     "method": method,
                     "role": role,
                     "label": label,
                     "h_max": h_max,
                     "workload_fraction": h / h_max,
-                    **sample_curve(curves[(platform, method, nodes)], h * nodes),
+                    **sample_curve(curves[(*group, nodes)], h * nodes),
                 }
             )
     note = f"Common maximum: {h_max:,.6g} histories/node; rightward workload reduction: ×{factor:g}."

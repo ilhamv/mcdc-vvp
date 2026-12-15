@@ -68,7 +68,8 @@ platform_name = args.platform or "local"
 
 suite_dir = Path(__file__).resolve().parent
 run_case = suite_dir / "run_case.py"
-study_file = suite_dir / f"study_{platform_name}.yaml"
+study_name = f"{platform_name}_{args.target}"
+study_file = suite_dir / f"study_{study_name}.yaml"
 
 
 # ======================================================================================
@@ -143,7 +144,7 @@ for task in tasks:
 
 study = {
     "description": {
-        "name": f"maestro_run_{platform_name}",
+        "name": f"maestro_run_{study_name}",
         "description": "MC/DC parallel-performance scaling study",
     },
     "env": {"variables": {}},
@@ -189,7 +190,7 @@ subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 # Save the effective configuration alongside the generated Maestro run.
 maestro_runs = sorted(
-    suite_dir.glob(f"maestro_run_{platform_name}_*"),
+    suite_dir.glob(f"maestro_run_{study_name}_*"),
     key=lambda path: path.stat().st_mtime,
 )
 if not maestro_runs:
@@ -201,7 +202,7 @@ launch_config = {
     "N_node_max": args.N_node_max,
     "cpu_cores_per_node": 1 if run_local else platform["cpu_cores_per_node"],
     **resources,
-    "output_layout": 2,
+    "output_layout": 3,
     "walltime": None if run_local else args.walltime,
     "task_walltimes": case_walltimes,
 }

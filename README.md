@@ -95,4 +95,3 @@ The default target is `cpu`, with one MPI rank per CPU core for scheduled parall
 Use `python launch.py --platform tuolumne --target gpu` to run verification, validation, or parallel performance with one rank per GPU on every allocated node.
 Serial performance requires `--target cpu`.
 For scheduled jobs, the task settings determine the workload, node count, and walltime.
-Move existing case outputs aside before switching targets in the same output directory.

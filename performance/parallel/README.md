@@ -14,4 +14,7 @@ python launch.py --platform dane --N_node_max 2 --dry_run
 
 Each node count runs five workloads at 1, 2, 4, 8, and 16 times the baseline particles per node.
 Remove `--dry_run` to submit the jobs.
-After they finish, run `python process.py` and open `results/kobayashi-detector/` for `records.csv` and the scaling plots.
+CPU and GPU runs on the same platform write separate files, such as `output_tuolumne_cpu_n001_m01.h5` and `output_tuolumne_gpu_n001_m01.h5`.
+Processing selects the latest study for each platform and target.
+
+After the jobs finish, run `python process.py` and open `results/kobayashi-detector/` for `records.csv` and the scaling plots.
