@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 benchmark = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(benchmark / "openmc"), str(benchmark)]
+sys.path[:0] = [str(benchmark / "openmc_"), str(benchmark)]
 from model import build_model, export_inputs
 
 model = build_model(depth=58.42)

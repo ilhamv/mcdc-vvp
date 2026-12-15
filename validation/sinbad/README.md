@@ -47,11 +47,11 @@ Find the comparison plot in `results/fng-tud-sic/p1/neutron_spectrum.png`.
 
 ## OpenMC comparison run
 
-For cases with an `openmc/` subdirectory, run OpenMC separately from the MC/DC workflow.
+For cases with an `openmc_/` subdirectory, run OpenMC separately from the MC/DC workflow.
 The example below uses OpenMC 0.16.0 with its development files, CMake 3.22 or newer, a C++17 compiler, and `OPENMC_CROSS_SECTIONS` set to your library’s `cross_sections.xml`.
 
 ```bash
-cd cases/fng-tud-sic/p1/openmc
+cd cases/fng-tud-sic/p1/openmc_
 python input.py
 openmc
 ```
