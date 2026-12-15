@@ -1,6 +1,7 @@
 """Read and resolve platform, user, and launch settings for VVP campaigns."""
 
 import math
+from pathlib import Path
 
 from configs.constant import TARGETS
 from configs.platform_config import PLATFORMS
@@ -103,6 +104,17 @@ def existing_output(path, target):
             f"{path} was generated on {saved}. Move it aside before launching on {target}."
         )
     return True
+
+
+def case_outputs_complete(case_dir, sample_counts, target="cpu"):
+    """Return whether every expected sample output exists for a case."""
+    case_dir = Path(case_dir)
+    # Check every sample for target mismatches before submitting a partial case.
+    complete = [
+        existing_output(case_dir / f"output_{int(count)}.h5", target)
+        for count in sample_counts
+    ]
+    return all(complete)
 
 
 def get_case_walltime(task, platform, walltime_override=None):

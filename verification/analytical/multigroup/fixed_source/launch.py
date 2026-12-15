@@ -23,11 +23,11 @@ from configs.util import (
     parse_launch_args,
     resolve_task_resources,
     get_batch_config,
+    case_outputs_complete,
     get_case_walltime,
     maestro_resources,
     allocation_metadata,
 )
-from verification.util import case_outputs_complete
 
 # ======================================================================================
 # Command-line arguments
