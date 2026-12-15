@@ -15,7 +15,7 @@ import sys
 
 REPO_DIR = Path(__file__).resolve().parents[4]
 
-# Support launching this suite directly without installing MC/DC-VVP.
+# Add the repository root so this launcher can import the shared configs.
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 

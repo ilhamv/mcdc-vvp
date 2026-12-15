@@ -5,10 +5,6 @@ import math
 from configs.constant import TARGETS
 from configs.platform_config import PLATFORMS
 
-# ======================================================================================
-# Platform choices and task resources
-# ======================================================================================
-
 
 def parse_launch_args(parser):
     """Parse the suite options and resolve the requested hardware before submission."""
@@ -16,6 +12,29 @@ def parse_launch_args(parser):
     parser.add_argument("--target", default="cpu", choices=TARGETS)
     args = parser.parse_args()
     return args, platform_resources(args.platform, args.target)
+
+
+def platform_resources(platform_name, target="cpu"):
+    """Use every CPU core or every GPU on each requested node."""
+    platform_name = platform_name or "local"
+    if platform_name == "local":
+        cores, gpus = 1, 0
+    else:
+        platform = PLATFORMS[platform_name]
+        cores = platform["cpu_cores_per_node"]
+        gpus = platform["gpus_per_node"] if target == "gpu" else 0
+    if target == "gpu" and not gpus:
+        raise ValueError(f"Platform '{platform_name}' has no configured GPUs.")
+    return {
+        "target": target,
+        "ranks_per_node": gpus or cores,
+        "gpus_per_node": gpus,
+    }
+
+
+# ======================================================================================
+# Suite tasks and batch settings
+# ======================================================================================
 
 
 def resolve_task_resources(
@@ -34,11 +53,6 @@ def resolve_task_resources(
         if nodes > limit:
             raise ValueError(f"{case}: N_node={nodes} exceeds the {limit}-node limit.")
         task["N_node"] = nodes
-
-
-# ======================================================================================
-# Platform resources and user settings
-# ======================================================================================
 
 
 def get_batch_config(platform_name, dry_run=False):
@@ -61,46 +75,9 @@ def get_batch_config(platform_name, dry_run=False):
     return batch
 
 
-def platform_resources(platform_name, target="cpu"):
-    """Use every CPU core or every GPU on each requested node."""
-    platform_name = platform_name or "local"
-    if platform_name == "local":
-        cores, gpus = 1, 0
-    else:
-        platform = PLATFORMS[platform_name]
-        cores = platform["cpu_cores_per_node"]
-        gpus = platform["gpus_per_node"] if target == "gpu" else 0
-    if target == "gpu" and not gpus:
-        raise ValueError(f"Platform '{platform_name}' has no configured GPUs.")
-    return {
-        "target": target,
-        "ranks_per_node": gpus or cores,
-        "gpus_per_node": gpus,
-    }
-
-
-def maestro_resources(platform, resources, nodes):
-    """Request exclusive nodes and bind one MPI rank to each selected device."""
-    ranks = resources["ranks_per_node"]
-    run = {"nodes": nodes, "procs": nodes * ranks, "exclusive": True}
-    if resources["target"] == "gpu":
-        run["gpus"] = 1
-        if platform["scheduler"] == "flux":
-            # An exclusive inner Flux launcher would drop the -g 1 binding.
-            run["exclusive"] = {"allocation": True, "launcher": False}
-    if platform["scheduler"] == "lsf":
-        run.update({"rs per node": ranks, "tasks per rs": 1, "cpus per rs": 1})
-    return run
-
-
-def mcdc_flags(target, caching=True):
-    """Build MC/DC execution flags for a compiled case."""
-    flags = ["--mode=numba", f"--target={target}"]
-    if target == "gpu":
-        flags.extend(["--gpu_state_storage=united", "--clear_cache"])
-    if caching or target == "gpu":
-        flags.append("--caching")
-    return flags
+# ======================================================================================
+# Maestro study steps and allocation metadata
+# ======================================================================================
 
 
 def existing_output(path, target):
@@ -124,11 +101,6 @@ def existing_output(path, target):
     return True
 
 
-# ======================================================================================
-# Job walltime
-# ======================================================================================
-
-
 def get_case_walltime(task, platform, walltime_override=None):
     """Round the requested hours up to the scheduler resolution and cap the job."""
     hours = task["walltime"] if walltime_override is None else walltime_override
@@ -147,9 +119,18 @@ def get_case_walltime(task, platform, walltime_override=None):
     )
 
 
-# ======================================================================================
-# Allocation metadata
-# ======================================================================================
+def maestro_resources(platform, resources, nodes):
+    """Request exclusive nodes and bind one MPI rank to each selected device."""
+    ranks = resources["ranks_per_node"]
+    run = {"nodes": nodes, "procs": nodes * ranks, "exclusive": True}
+    if resources["target"] == "gpu":
+        run["gpus"] = 1
+        if platform["scheduler"] == "flux":
+            # An exclusive inner Flux launcher would drop the -g 1 binding.
+            run["exclusive"] = {"allocation": True, "launcher": False}
+    if platform["scheduler"] == "lsf":
+        run.update({"rs per node": ranks, "tasks per rs": 1, "cpus per rs": 1})
+    return run
 
 
 def allocation_metadata(case_nodes, ranks_per_node):
@@ -164,3 +145,18 @@ def allocation_metadata(case_nodes, ranks_per_node):
         "N_node": uniform,
         "N_process": uniform * ranks_per_node if uniform else None,
     }
+
+
+# ======================================================================================
+# MC/DC case execution
+# ======================================================================================
+
+
+def mcdc_flags(target, caching=True):
+    """Build MC/DC execution flags for a compiled case."""
+    flags = ["--mode=numba", f"--target={target}"]
+    if target == "gpu":
+        flags.extend(["--gpu_state_storage=united", "--clear_cache"])
+    if caching or target == "gpu":
+        flags.append("--caching")
+    return flags
