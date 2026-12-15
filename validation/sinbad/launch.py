@@ -26,7 +26,7 @@ from configs.util import (
     maestro_resources,
     allocation_metadata,
 )
-from util import load_tasks, case_directory, output_file
+from util import load_tasks, require_reference, case_directory, output_file
 
 # ======================================================================================
 # Command-line arguments
@@ -60,6 +60,7 @@ study_file = suite_dir / "study.yaml"
 # ======================================================================================
 
 task_config, tasks = load_tasks(task_file)
+require_reference(suite_dir, task_config)
 for cases in task_config.values():
     resolve_task_resources(cases, platform, args.N_node)
 if not run_local:

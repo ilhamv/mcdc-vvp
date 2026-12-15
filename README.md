@@ -23,6 +23,8 @@ On a fresh checkout, copy the launch and user configuration templates before edi
 cp -n configs/templates/*.py configs/
 ```
 
+For [SINBAD validation](validation/sinbad/README.md#import-reference-data), import the reference data once before launching the suite.
+
 For a small fixed-source demonstration, set `configs/launch_config.py` to:
 
 ```python
@@ -53,8 +55,6 @@ python process.py
 ```
 
 Processing and cleanup cover all registered suites, regardless of the launch list.
-If a suite needs external reference data, provide each directory with `--reference`.
-For example, to process a [SINBAD run](validation/sinbad/README.md), use `python process.py --reference /path/to/sinbad`.
 
 Find the plots and saved configuration in `results/verification/analytical/multigroup/fixed_source/`.
 Run `python prepare_release.py` to collect the PNG figures and GIF animations in `release/`.

@@ -1,8 +1,6 @@
 """Detector-explicit 3-D model of the SINBAD OKTAVIAN Si-60 neutron experiment.
 
-The geometry, materials, D-T source law, detectors, and tally grids are defined
-in this file from the detailed benchmark models.  The circular neutron-emission
-spot is represented by an equal-area rectangular block spanning the modeled
+An equal-area square approximates the circular emission spot across the
 Ti-T target thickness.
 """
 
@@ -16,23 +14,16 @@ import mcdc
 # Benchmark data
 # ======================================================================================
 
-# Energy-angle D-T source law from the detailed benchmark model.  Direction
-# cosine is measured from the deuteron-beam axis (+y).  The relative yield is
-# a piecewise-linear probability density, and the energy is linearly
-# interpolated over the same sampled direction-cosine interval.
-with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as reference:
-    D_T_DIRECTION_COSINES = reference["mu"]
-    D_T_RELATIVE_YIELDS = reference["intensity"]
-    D_T_ENERGIES_MEV = reference["energy_mev"]
+# D-T neutron emission angles are measured from the deuteron beam (+y).
+with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as data:
+    D_T_DIRECTION_COSINES = data["mu"]
+    D_T_RELATIVE_YIELDS = data["intensity"]
+    D_T_ENERGIES_MEV = data["energy_mev"]
+    EXPERIMENT_ENERGY_EDGES_MEV = data["edges_mev"]
+
 SOURCE_DISK_RADIUS_CM = 0.3
 SOURCE_BLOCK_HALF_WIDTH_CM = 0.5 * np.sqrt(np.pi) * SOURCE_DISK_RADIUS_CM
 SOURCE_BLOCK_THICKNESS_CM = 0.0011
-
-# Ascending boundaries of the 108 measured Si-60 neutron-leakage bins in
-# oksi-exp.md, Table 3. The 4.299 MeV boundary resolves a one-digit mismatch
-# between adjacent limits in the migrated Markdown table.
-with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as reference:
-    EXPERIMENT_ENERGY_EDGES_MEV = reference["edges_mev"]
 
 VALIDATION_ENERGY_MIN_MEV = 3.0288
 VALIDATION_ENERGY_MAX_MEV = 13.574
@@ -133,10 +124,7 @@ def union(regions):
 simulation = mcdc.Simulation("SINBAD OKTAVIAN Si-60 neutron-leakage experiment")
 
 # Materials
-# The detailed benchmark model specifies atomic densities in atoms/(barn cm).
-# Its natural-element carbon and argon entries are expanded here because MC/DC
-# consumes isotope tables.  The fractions are the natural abundances used by
-# MC/DC.
+# Expand natural carbon and argon into isotopes by atom fraction.
 carbon_abundances = {"C12": 0.9894, "C13": 0.0106}
 argon_abundances = {"Ar36": 0.003336, "Ar38": 0.000629, "Ar40": 0.996035}
 
@@ -258,8 +246,7 @@ silicon = material(
 )
 
 # Surfaces and regions
-# Sample, source-target assembly, and reentrant beam duct.  The coordinate
-# system follows the detailed benchmark model, with the deuteron beam along +y.
+# The deuteron beam travels along +y.
 target_front = mcdc.Surface.PlaneY(name="Target front", y=0.0)
 target_back = mcdc.Surface.PlaneY(name="Target back", y=0.0011)
 backing_back = mcdc.Surface.PlaneY(name="Copper backing back", y=0.0211)
@@ -303,8 +290,7 @@ outer_vessel_region = (
     & ~inner_vessel_region
 )
 
-# The neutron detector line is 55 degrees from +y.  These are the local axes
-# encoded by the detailed neutron-analysis model's transformation card.
+# The neutron detector axis is 55 degrees from +y.
 angle = np.deg2rad(55.0)
 local_x = np.array([0.0, 0.0, 1.0])
 local_y = np.array([-np.sin(angle), np.cos(angle), 0.0])
@@ -420,12 +406,8 @@ simulation.set_model(cells)
 # Set source
 # ======================================================================================
 
-# Sample the supplied piecewise-linear angular density and obtain the neutron
-# energy by interpolation over the same direction-cosine interval.  This
-# preserves the deterministic energy-angle correlation without discretizing it
-# into a mixture of independent sources.
-# The equal-area square source footprint preserves the supplied disk area; its
-# finite y interval spans the complete 0.0011 cm modeled Ti-T target thickness.
+# Interpolate neutron energy at the sampled direction cosine.
+# The square source spans the full Ti-T target thickness.
 source = mcdc.Source(
     name="D-T neutron source",
     x=[-SOURCE_BLOCK_HALF_WIDTH_CM, SOURCE_BLOCK_HALF_WIDTH_CM],
@@ -443,7 +425,6 @@ simulation.set_sources([source])
 # ======================================================================================
 
 # Tallies
-# The detector-cell track-length flux is the detailed model's neutron signal.
 # The tally uses complete experimental bins from 3.0288 to 13.574 MeV.
 detector_flux_energy = mcdc.Tally(
     name="neutron_detector_flux_energy",
@@ -477,9 +458,7 @@ simulation.technique.weight_windows(
 )
 
 # Settings
-# The reference 3-D calculation used five billion histories.  This smaller
-# default checks the model and provides a preliminary spectrum; production C/E
-# requires a convergence study and effective variance reduction.
+# This default is for preliminary spectra. Check convergence for production runs.
 simulation.settings.N_particle = 10_000_000
 simulation.settings.N_batch = 30
 simulation.settings.active_bank_buffer = 1_000

@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 import sys
 
 import h5py
@@ -15,45 +14,21 @@ from scipy.stats import t
 # Inputs
 # ======================================================================================
 
-if len(sys.argv) != 3:
-    raise SystemExit("Usage: python plot.py OUTPUT SINBAD_INPUTS")
+if len(sys.argv) != 2:
+    raise SystemExit("Usage: python plot.py OUTPUT")
 
 output_file = sys.argv[1]
-sinbad_inputs = Path(sys.argv[2])
-POSITION_INDEX = 2
-POSITION_LABEL = "P3 — 43.18 cm"
+POSITION_INDEX = 3
+POSITION_LABEL = "P4 — 58.42 cm"
 
 # ======================================================================================
 # Experimental neutron spectra
 # ======================================================================================
 
-lines = (sinbad_inputs / "tudsic-e.md").read_text().splitlines()
-table_start = next(
-    index for index, line in enumerate(lines) if line.startswith("### Table 3")
-)
-float_pattern = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][-+]?\d+)?")
-
-first_edge = None
-rows = []
-for line in lines[table_start + 1 :]:
-    values = [float(value) for value in float_pattern.findall(line)]
-    if len(values) == 1 and first_edge is None and 0.9 < values[0] < 1.1:
-        first_edge = values[0]
-    elif len(values) == 5 and first_edge is not None:
-        rows.append(values)
-    elif rows and line.strip() == "```":
-        break
-
-experiment = np.asarray(rows)
-energy_edges = np.append(first_edge, experiment[:, 0])
-nonincreasing = np.flatnonzero(np.diff(energy_edges) <= 0.0)
-for index in nonincreasing:
-    energy_edges[index + 1] = 0.5 * (energy_edges[index] + energy_edges[index + 2])
-experimental = experiment[:, 1:].T
-
-energy_midpoints = 0.5 * (energy_edges[:-1] + energy_edges[1:])
-with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as reference:
-    experimental_sdev = reference["sdev"]
+with np.load(Path(__file__).resolve().parents[2] / "reference.npz") as data:
+    energy_edges = data["edges_mev"]
+    exp = data["fluence"][POSITION_INDEX]
+    exp_sdev = data["sdev"][POSITION_INDEX]
 
 # ======================================================================================
 # MC/DC results, statistics, and plots
@@ -78,8 +53,6 @@ confidence_multiplier = t.ppf(0.975, number_batches - 1)
 calculated_lower = np.maximum(calculated - confidence_multiplier * calculated_sdev, 0.0)
 calculated_upper = calculated + confidence_multiplier * calculated_sdev
 
-exp = experimental[POSITION_INDEX]
-exp_sdev = experimental_sdev[POSITION_INDEX]
 ratio = calculated / exp
 ratio_half_width = confidence_multiplier * calculated_sdev / exp
 positive = np.isfinite(ratio) & (ratio > 0.0)

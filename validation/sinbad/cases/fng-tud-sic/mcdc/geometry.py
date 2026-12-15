@@ -1,11 +1,4 @@
-"""FNG/TUD SiC geometry shared by the four detector positions.
-
-Dimensions in cm follow the SINBAD MCNP model except for the full experimental
-light guide length. Adjacent regions of the same material are combined across
-the original tally and importance subdivisions.
-All carbon uses natural abundances, including the scintillator, light guide,
-and steel for which the MCNP deck specifies C-12.
-"""
+"""MC/DC geometry and materials for one detector in the FNG/TUD SiC assembly."""
 
 import numpy as np
 import mcdc
@@ -64,7 +57,7 @@ def build_geometry(simulation, depth):
     ambient = box & ~stand & ~block & ~generator & ~guide
     cells.append(mcdc.Cell(name="Ambient air", region=ambient, fill=air))
 
-    # MCNP cell 854 is void, not air. The concrete extends 50 cm on each side.
+    # The hall outside the air box is void, enclosed by 50 cm of concrete.
     hall = hall_region(0.0, "none")
     outside = hall_region(50.0, "vacuum")
     cells.append(
@@ -118,14 +111,14 @@ def add_assembly(cells, block, top, detector_y):
         temperature=293.6,
     )
 
-    # Surfaces 497 and 700 move together for P1 through P4.
+    # Move the detector and its bore together for P1 through P4.
     active = Surface.CylinderZ(center=[0.0, detector_y], radius=1.91)
     bore = Surface.CylinderZ(center=[0.0, detector_y], radius=2.5)
     half_height = 1.91
     lower = Surface.PlaneZ(z=-half_height)
     upper = Surface.PlaneZ(z=half_height)
     opening = -bore & +lower & -top
-    # Extend the MCNP guide cross section over the measured 50 cm length.
+    # The light guide keeps the scintillator radius over its full 50 cm length.
     guide_end = Surface.PlaneZ(z=half_height + 50.0)
     guide = -active & +upper & -guide_end
     detector = mcdc.Cell(
@@ -191,8 +184,7 @@ def add_generator(cells, base, front, housing, air, void):
         mass_fractions={"H1": 0.11189, "O16": 0.88811},
     )
 
-    # TR2 rotates the generator cross section about y. The cooling arms
-    # run along the local u axis, with their centerline at y = 0.15 cm.
+    # The cooling arms run along the diagonal u axis at y = 0.15 cm.
     u = np.array([1.0, 0.0, 1.0]) / np.sqrt(2.0)
     w = np.array([-1.0, 0.0, 1.0]) / np.sqrt(2.0)
     y = np.array([0.0, 1.0, 0.0])
@@ -201,7 +193,7 @@ def add_generator(cells, base, front, housing, air, void):
     def add(name, region, material):
         cells.append(mcdc.Cell(name=name, region=region, fill=material))
 
-    # Beam tube, backing and water jacket (cells 1-11, 18 and 50).
+    # Beam tube, backing and water jacket.
     rear = Surface.PlaneY(y=-13.5)
     flange = Surface.PlaneY(y=-4.0)
     jacket = Surface.PlaneY(y=-1.9)
@@ -325,7 +317,7 @@ def add_generator(cells, base, front, housing, air, void):
 
 
 def normalized(weights):
-    """MCNP normalizes the relative weights on each material card."""
+    """Normalize the mass fractions to sum to one."""
     total = sum(weights.values())
     return {name: weight / total for name, weight in weights.items()}
 
@@ -338,7 +330,7 @@ def plane(normal, distance, boundary="none"):
 
 
 def hall_region(thickness, boundary):
-    """TR1 rotates the experimental hall about z by 45 degrees."""
+    """The experimental hall is rotated 45 degrees about z."""
     x = np.array([1.0, -1.0, 0.0]) / np.sqrt(2.0)
     y = np.array([1.0, 1.0, 0.0]) / np.sqrt(2.0)
     return (

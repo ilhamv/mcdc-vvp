@@ -14,13 +14,13 @@ detector_depths_cm = [10.41, 25.65, 40.89, 56.13]
 
 AVOGADRO_BARN_CM = 0.602214076
 
-with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as reference:
-    SOURCE_MU = reference["mu"]
-    SOURCE_RELATIVE_YIELD = reference["intensity"]
-    SOURCE_ENERGY_MEAN_MEV = reference["mean_mev"]
-    SOURCE_ENERGY_SDEV_MEV = reference["sdev_mev"]
-    SOURCE_ENERGY_MIN_MEV = reference["min_mev"]
-    SOURCE_ENERGY_MAX_MEV = reference["max_mev"]
+with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as data:
+    SOURCE_MU = data["mu"]
+    SOURCE_RELATIVE_YIELD = data["intensity"]
+    SOURCE_ENERGY_MEAN_MEV = data["mean_mev"]
+    SOURCE_ENERGY_SDEV_MEV = data["sdev_mev"]
+    SOURCE_ENERGY_MIN_MEV = data["min_mev"]
+    SOURCE_ENERGY_MAX_MEV = data["max_mev"]
 
 
 def atomic_density(mass_density, mass_fraction, atomic_weight):
@@ -34,8 +34,7 @@ def atomic_density(mass_density, mass_fraction, atomic_weight):
 
 simulation = mcdc.Simulation("SINBAD FNG SiC activation experiment")
 
-# The supplied MCNP mass fractions do not sum exactly to one; MCNP normalizes
-# them internally, so the explicit number densities below do the same.
+# Normalize the mass fractions before converting to number densities.
 sic_mass_fractions = {
     "C12": 0.3047 * 0.9893,
     "C13": 0.3047 * 0.0107,

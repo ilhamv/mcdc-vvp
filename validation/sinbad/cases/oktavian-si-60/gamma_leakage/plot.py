@@ -1,6 +1,4 @@
 from pathlib import Path
-import re
-import sys
 
 import matplotlib
 
@@ -8,34 +6,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-# ======================================================================================
-# Inputs
-# ======================================================================================
+with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as data:
+    experiment = data["gamma"]
 
-if len(sys.argv) != 2:
-    raise SystemExit("Usage: python plot.py SINBAD_INPUTS")
-
-sinbad_inputs = Path(sys.argv[1])
-
-# ======================================================================================
-# Experimental data
-# ======================================================================================
-
-lines = (sinbad_inputs / "oksi-exp.md").read_text().splitlines()
-table_start = next(
-    index for index, line in enumerate(lines) if line.startswith("### Table 5")
-)
-
-float_pattern = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][-+]?\d+)?")
-rows = []
-for line in lines[table_start + 1 :]:
-    values = float_pattern.findall(line)
-    if len(values) == 4:
-        rows.append([float(value) for value in values])
-    elif rows:
-        break
-
-experiment = np.asarray(rows)
 energy_lower, energy_upper, spectrum, uncertainty = experiment.T
 energy_edges = np.append(energy_lower, energy_upper[-1])
 
@@ -43,10 +16,7 @@ energy_edges = np.append(energy_lower, energy_upper[-1])
 # Plot
 # ======================================================================================
 
-# The benchmark supplies a combined binwise uncertainty that includes source
-# normalization, response-matrix, and counting contributions.  It does not
-# document a distributional interpretation, so the band is labeled as the
-# reported uncertainty rather than converted to a confidence interval.
+# The uncertainty includes source normalization, detector response and counting.
 lower = np.maximum(spectrum - uncertainty, 0.0)
 upper = spectrum + uncertainty
 

@@ -4,23 +4,10 @@ import argparse
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
-from configs.constant import RESULTS_DIR, ALL_SUITES, REPO_DIR, REFERENCE_SUITES
+from configs.constant import RESULTS_DIR, ALL_SUITES, REPO_DIR
 
-# ======================================================================================
-# Command-line arguments
-# ======================================================================================
-
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument(
-    "--reference",
-    action="append",
-    type=Path,
-    metavar="PATH",
-    help="External reference directory. Repeat for additional directories.",
-)
-args = parser.parse_args()
+argparse.ArgumentParser(description=__doc__).parse_args()
 
 # ======================================================================================
 # Process registered suites and collect their results
@@ -44,18 +31,7 @@ for suite in ALL_SUITES:
         print(f"Processing suite: {suite}")
         print("=" * 80)
 
-        command = [sys.executable, str(processor)]
-        if suite in REFERENCE_SUITES:
-            if not args.reference:
-                parser.error(f"Pass --reference PATH to process {suite}.")
-            for path in args.reference:
-                command.extend(["--reference", str(path.expanduser().resolve())])
-
-        subprocess.run(
-            command,
-            cwd=suite_dir,
-            check=True,
-        )
+        subprocess.run([sys.executable, str(processor)], cwd=suite_dir, check=True)
 
     # Existing suite results remain collectable without a recorded Maestro run.
     if not suite_results.is_dir():

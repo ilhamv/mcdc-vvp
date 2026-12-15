@@ -8,27 +8,13 @@ from pathlib import Path
 
 import yaml
 
-from util import (
-    load_tasks,
-    case_directory,
-    output_file,
-    resolve_sinbad_inputs,
-    plot_arguments,
-)
+from util import load_tasks, require_reference, case_directory, output_file
 
 # ======================================================================================
 # Command-line arguments
 # ======================================================================================
 
 parser = argparse.ArgumentParser(description="Process the MC/DC VVP SINBAD suite.")
-parser.add_argument(
-    "--reference",
-    action="append",
-    type=Path,
-    metavar="PATH",
-    required=True,
-    help="Directory containing licensed SINBAD packages. Repeat for additional directories.",
-)
 parser.add_argument(
     "maestro_run",
     nargs="?",
@@ -72,7 +58,8 @@ if not task_file.is_file():
 with launch_config_file.open("r") as file:
     launch_config = yaml.safe_load(file)
 
-_, tasks = load_tasks(task_file)
+configured, tasks = load_tasks(task_file)
+require_reference(suite_dir, configured)
 
 results_dir = suite_dir / "results"
 if results_dir.is_dir():
@@ -103,11 +90,7 @@ for benchmark, case, task in tasks:
         for figure in case_dir.glob(pattern):
             figure.unlink()
 
-    sinbad_inputs = resolve_sinbad_inputs(args.reference, benchmark)
-
-    command = [sys.executable, str(plot_script)]
-    command.extend(plot_arguments(output, sinbad_inputs))
-
+    command = [sys.executable, str(plot_script), str(output)]
     print(f"Processing {name}")
     subprocess.run(command, cwd=case_dir, check=True)
 

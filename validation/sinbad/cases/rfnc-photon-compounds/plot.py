@@ -1,5 +1,4 @@
 from pathlib import Path
-import sys
 
 import matplotlib
 
@@ -11,11 +10,10 @@ import numpy as np
 # Input and experimental data
 # ======================================================================================
 
-if len(sys.argv) != 2:
-    raise SystemExit("Usage: python plot.py SINBAD_INPUTS")
+with np.load(Path(__file__).with_name("reference.npz")) as reference:
+    data = reference["spectra"]
+    relative_uncertainty = float(reference["relative_uncertainty"])
 
-sinbad_inputs = Path(sys.argv[1])
-data = np.loadtxt(sinbad_inputs / "tab2res.txt", skiprows=6)
 energy_lower = data[:, 1]
 energy_upper = data[:, 2]
 energy_edges = np.append(energy_lower, energy_upper[-1])
@@ -28,11 +26,6 @@ labels = [
     "NaCl sphere",
     "NaCl back hemisphere",
 ]
-
-# The package gives a 12% combined uncertainty for absolute measurements, not
-# binwise standard deviations or a covariance matrix. The bands below display
-# that reported combined uncertainty without assigning it a Gaussian meaning.
-relative_uncertainty = 0.12
 
 # ======================================================================================
 # Plot

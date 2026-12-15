@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 import sys
 
 import h5py
@@ -14,11 +13,10 @@ from scipy.stats import t
 # Inputs
 # ======================================================================================
 
-if len(sys.argv) != 3:
-    raise SystemExit("Usage: python plot.py OUTPUT SINBAD_INPUTS")
+if len(sys.argv) != 2:
+    raise SystemExit("Usage: python plot.py OUTPUT")
 
 output_file = sys.argv[1]
-sinbad_inputs = Path(sys.argv[2])
 
 # ======================================================================================
 # Experimental data
@@ -30,21 +28,9 @@ DETECTOR_LENGTH_CM = 5.1
 VALIDATION_ENERGY_MIN_MEV = 3.0288
 VALIDATION_ENERGY_MAX_MEV = 13.574
 
-lines = (sinbad_inputs / "oksi-exp.md").read_text().splitlines()
-table_start = next(
-    index for index, line in enumerate(lines) if line.startswith("### Table 3")
-)
+with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as data:
+    experiment = data["neutron"]
 
-float_pattern = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][-+]?\d+)?")
-rows = []
-for line in lines[table_start + 1 :]:
-    values = float_pattern.findall(line)
-    if len(values) == 4:
-        rows.append([float(value) for value in values])
-    elif rows:
-        break
-
-experiment = np.asarray(sorted(rows))
 exp_lower, exp_upper, exp_lethargy, exp_sdev_lethargy = experiment.T
 selected = (exp_lower >= VALIDATION_ENERGY_MIN_MEV) & (
     exp_upper <= VALIDATION_ENERGY_MAX_MEV
@@ -95,7 +81,7 @@ experimental_sdev = experimental_integral_sdev / energy_width
 
 # MC/DC scores track length per source neutron in the finite detector cell.
 # Divide by the detector volume for cell-averaged scalar flux, then apply the
-# benchmark's 4*pi*R^2 far-field conversion to total-equivalent leakage.
+# 4*pi*R^2 far-field conversion to total-equivalent leakage.
 detector_volume = np.pi * DETECTOR_RADIUS_CM**2 * DETECTOR_LENGTH_CM
 leakage_factor = 4.0 * np.pi * DETECTOR_CENTER_DISTANCE_CM**2 / detector_volume
 calculated_integral = detector_flux * leakage_factor

@@ -5,6 +5,12 @@
 # Python caches
 __pycache__/
 
+# Imported SINBAD data
+/validation/sinbad/cases/*/reference.npz
+
+# OpenMC source builds
+/validation/sinbad/cases/fng-tud-sic/p*/openmc/build/
+
 # Generated results
 /results/
 /release/
