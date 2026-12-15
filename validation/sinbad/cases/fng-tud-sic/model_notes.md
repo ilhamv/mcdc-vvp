@@ -2,7 +2,7 @@
 - **Secondary reference** — SINBAD’s MCNP-4C model for geometry details and unrounded dimensions.
 - **Scope** — MC/DC and OpenMC cover neutron spectra only.
 - **Geometry** — Continuous SiC block, no photomultiplier. The polyethylene light guide extends the full experimental 50 cm at constant radius. MCNP truncates it at 20.95 cm.
-- **SiC density** — We use 3.158 g/cm³ from the SINBAD summary and activation benchmark. The spectral experiment report gives 3.185 g/cm³.
-- **Composition** — Natural Si and C, with 0.19 wt% B assumed uniform in SiC. MCNP uses Si-28, about 0.057 wt% B, and C-12 in the scintillator, guide and steel.
+- **SiC density** — We model the bricks as one homogeneous block, so we use the average density reported for the same block in the activation experiment (3.158 g/cm³). With our composition, this gives a total atom density within 0.1% of MCNP’s, compared with a 0.9% difference using 3.185 g/cm³ from EFF-DOC-822.
+- **Boron** — For independent validation, we use JAERI’s nominal 0.19 wt% B. We found no measurement supporting the lower value of about 0.057 wt% in the MCNP model. We assume uniform mixing because the spatial distribution is poorly characterized.
+- **Isotopes** — We use natural Si and C. MCNP uses Si-28 in the SiC and C-12 in the scintillator, guide and steel.
 - **Source** — Point source with SINBAD’s tabulated energy–angle distribution. MCNP models deuteron transport in the target.
-- **Neutron spectrum** — We corrected the second 6.502 MeV bin edge to 6.603 MeV by midpoint interpolation.
