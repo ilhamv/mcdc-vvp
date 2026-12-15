@@ -1,29 +1,45 @@
 # SINBAD Validation
 
-Compare MC/DC neutron spectra with measurements from [OKTAVIAN Si-60](oktavian-si-60/README.md) and [FNG/TUD SiC](fng-tud-sic/README.md).
-The [SINBAD workflow guide](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/sinbad.html) covers case selection, experimental data, and processing.
+This suite compares MC/DC predictions with experimental measurements from the SINBAD radiation shielding benchmarks.
+See the [SINBAD documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/sinbad.html) for benchmark descriptions and experimental data.
+
+## Quick local example
+
+Run the commands from this suite directory with your [MC/DC environment](../../README.md#quick-local-example) active.
+Set `MCDC_LIB` to the directory containing MC/DC’s native nuclear-data library.
+
+For a small workflow test, set [task.yaml](task.yaml) to run only the FNG/TUD SiC P1 case with 100,000 particles per batch.
+
+```yaml
+fng-tud-sic:
+  p1:
+    N_particle: 100_000
+```
+
+Launch the study locally with one CPU process.
+
+```bash
+python launch.py
+```
+
+After the study finishes, pass the directory containing your licensed SINBAD packages to the processor.
+
+```bash
+python process.py --reference /path/to/sinbad
+```
+
+Find the comparison plot in `results/fng-tud-sic/p1/neutron_spectrum.png`.
 
 ## Quick run on a platform
 
-Run the commands from this suite directory on a [configured platform](../../README.md#quick-run-on-a-platform).
-Launching here runs only this suite, regardless of the top-level `SUITES` list.
-
-Set `MCDC_LIB` to the directory containing MC/DC’s native nuclear-data library.
-Choose the benchmark cases in [task.yaml](task.yaml) and adjust `N_node` and `walltime` (hours) for each case.
-Launch the CPU study on Dane.
+To run the same example on a [configured platform](../../README.md#quick-run-on-a-platform), add `N_node` and `walltime` (hours) under `p1` in `task.yaml`.
+For example, request one node and 30 minutes with `N_node: 1` and `walltime: 0.5`.
 
 ```bash
 python launch.py --platform dane
 ```
 
 To run on GPUs instead, use `python launch.py --platform tuolumne --target gpu`.
-Move existing case outputs aside before switching targets.
+The launcher skips completed cases. Move existing case outputs aside before rerunning on a different platform or target.
 
-After the study finishes, pass the directory containing your licensed SINBAD packages to the processor.
-Repeat `--reference` if the packages are in separate directories.
-
-```bash
-python process.py --reference /path/to/sinbad
-```
-
-Find the comparison plots in `results/<benchmark>/<case>/`.
+Process the study as above. Repeat `--reference` if the packages are in separate directories.

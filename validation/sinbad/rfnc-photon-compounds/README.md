@@ -1,5 +1,7 @@
 # RFNC Compound Photon Spectra
 
+This benchmark measures photon spectra from compound samples exposed to neutrons. The [SINBAD suite](../README.md) includes a partial model and a plotter for the experimental data.
+
 The [benchmark documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/rfnc_photon_compounds.html) contains the experiment, geometry figures, computational assumptions, uncertainties, limitations, and references.
 
 ## Inputs and supported outputs

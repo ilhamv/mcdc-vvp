@@ -2,11 +2,10 @@
 # MC/DC Validation Task Definitions
 # =============================================================================
 #
-# This file defines the SINBAD validation cases.
-#
-# Each benchmark contains case keys corresponding to directories under this suite:
-#
-#     fng-tud-sic / p1  ->  sinbad/fng-tud-sic/p1/
+# Select the SINBAD benchmarks and cases to run.
+# See README.md for launch and processing instructions.
+# Each top-level key names a benchmark directory. Each case key names a
+# subdirectory within that benchmark, such as p1 in fng-tud-sic/p1/.
 #
 # Parameters
 # ----------

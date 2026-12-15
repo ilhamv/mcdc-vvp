@@ -1,5 +1,7 @@
 # FNG/TUD SiC Spectra
 
+The [SINBAD suite](../README.md) compares neutron spectra measured at four detector depths in silicon carbide with MC/DC predictions.
+
 The [benchmark documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/fng_tud_sic.html) contains the experiment, geometry figures, computational assumptions, uncertainties, limitations, and references.
 
 ## Inputs and supported outputs
@@ -11,13 +13,14 @@ The simultaneously measured photon observable requires coupled photon production
 
 ## Use and processing
 
-Use the suite launcher and processor from `validation/sinbad`; see the [suite README](../README.md).
+Follow the [suite quick run](../README.md#quick-run-on-a-platform) to launch and process the configured cases.
 To plot a selected neutron output, run from its `p1/`--`p4/` directory:
 
 ```bash
-python plot.py output_<N_particle>.h5 /path/to/package/01_Experiment_Input
+python plot.py output_1000000000.h5 /path/to/package/00_Report/10_Inputs
 ```
 
+The example uses the default particle count in [task.yaml](../task.yaml).
 The package input directory must contain `tudsic-e.md`.
 Retain the supplied tally bins and normalization so they match the experimental tables.
 

@@ -1,5 +1,7 @@
 # FNG SiC Response Models
 
+These models calculate neutron spectra for the FNG SiC activation and dosimetry experiments. The [SINBAD suite](../README.md) will need detector responses to compare the results with measurements.
+
 The [benchmark documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/fng_sic.html) contains the experiment, geometry figures, computational assumptions, uncertainties, limitations, and references.
 
 ## Inputs and supported outputs
