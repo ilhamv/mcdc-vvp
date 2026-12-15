@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392"
+     role="img" aria-labelledby="title description" font-family="Arial, sans-serif"
+     font-size="19" fill="#18354a">
+  <title id="title">FNG SiC activation</title>
+  <desc id="description">A D–T neutron source illuminates a silicon carbide block from 5.3 cm away.
+    Four aluminum foils lie on the central axis at depths of 10.41, 25.65, 40.89 and 56.13 cm
+    from the front face. The inset shows a foil viewed from the source.</desc>
+  <rect width="960" height="392" fill="white"/>
+  <text x="32" y="46" font-size="25" font-weight="bold">FNG SiC activation</text>
+  <text x="32" y="72" font-size="16" fill="#536b7a">Side view · not to scale</text>
+
+  <!-- Detector viewed from the source -->
+  <circle cx="455" cy="58" r="39" fill="#096687" stroke="#144862" stroke-width="2"/>
+  <text x="519" y="52" font-weight="bold">Aluminum activation foil</text>
+  <text x="519" y="78" font-size="17">Front view · 18 mm diameter</text>
+
+  <!-- Homogeneous block and measurement axis -->
+  <rect x="224" y="118" width="688" height="214" fill="#f4e8cb" stroke="#967337" stroke-width="2"/>
+  <text x="883" y="155" text-anchor="end" fill="#614b24" font-weight="bold">Silicon carbide block</text>
+  <path d="M297 225 H866" stroke="#997f4c" stroke-width="1.5" stroke-dasharray="8 6"/>
+
+  <!-- Incident neutrons -->
+  <g stroke="#cf5326" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M110 225 L272 170 M259 167 L272 170 L264 180"/>
+    <path d="M110 225 H300 M289 218 L300 225 L289 232"/>
+    <path d="M110 225 L272 280 M259 283 L272 280 L264 270"/>
+  </g>
+  <circle cx="110" cy="225" r="13" fill="#fbe5d9"/>
+  <circle cx="110" cy="225" r="8" fill="#cf5326"/>
+  <text x="110" y="168" text-anchor="middle" fill="#a63e18" font-weight="bold">D–T neutron source</text>
+
+  <!-- Source to block face -->
+  <path d="M110 245 V277 M110 269 H133 M200 269 H224" fill="none" stroke="#536b7a" stroke-width="1.5"/>
+  <path d="M110 269 l9 -4 v8 Z M224 269 l-9 -4 v8 Z" fill="#536b7a"/>
+  <text x="167" y="275" text-anchor="middle" font-size="17" fill="#536b7a">5.3 cm</text>
+
+  <!-- The last two foils are twice as thick as the first two -->
+  <g fill="#096687" stroke="#144862" stroke-width="1.5">
+    <rect x="321" y="197" width="8" height="56"/>
+    <rect x="468" y="197" width="8" height="56"/>
+    <rect x="612" y="197" width="16" height="56"/>
+    <rect x="759" y="197" width="16" height="56"/>
+  </g>
+  <g text-anchor="middle" font-weight="bold" fill="#096687">
+    <text x="325" y="282">P1</text>
+    <text x="472" y="282">P2</text>
+    <text x="620" y="282">P3</text>
+    <text x="767" y="282">P4</text>
+  </g>
+  <g font-size="18" text-anchor="middle">
+    <text x="208" y="309" text-anchor="end" fill="#536b7a">Depth from front face</text>
+    <text x="325" y="309">10.41 cm</text>
+    <text x="472" y="309">25.65 cm</text>
+    <text x="620" y="309">40.89 cm</text>
+    <text x="767" y="309">56.13 cm</text>
+    <text x="480" y="370">The foils are 1 mm thick at P1 and P2 and 2 mm thick at P3 and P4.</text>
+  </g>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420"
+     role="img" aria-labelledby="title description" font-family="Arial, sans-serif"
+     font-size="19" fill="#18354a">
+  <title id="title">RFNC compound photon leakage</title>
+  <desc id="description">Side view of a spherical sample with inner and outer radii of
+    5 and 10 cm. A central D–T source emits neutrons into the sample. A 40 cm steel
+    delay rod lies along the axis to the stilbene detector, 8.5 m from the source.
+    An example photon travels from the sample to the detector.</desc>
+  <rect width="960" height="420" fill="white"/>
+  <text x="32" y="46" font-size="25" font-weight="bold">RFNC compound photon leakage</text>
+  <text x="32" y="72" font-size="16" fill="#536b7a">Side view · not to scale</text>
+
+  <!-- Full spherical shell, sectioned through the source and detector -->
+  <circle cx="170" cy="209" r="96" fill="#f4e8cb" stroke="#967337" stroke-width="2"/>
+  <circle cx="170" cy="209" r="48" fill="white" stroke="#967337" stroke-width="2"/>
+  <path d="M218 148 L262 104 H290" fill="none" stroke="#967337" stroke-width="1.8"/>
+  <text x="301" y="110" fill="#614b24" font-weight="bold">Sample (full shell shown)</text>
+  <text x="301" y="135" font-size="17">5 cm inner radius · 10 cm outer radius</text>
+
+  <!-- Neutrons emitted into the sample -->
+  <g fill="none" stroke="#cf5326" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M159 209 H99 M109 203 L99 209 L109 215"/>
+    <path d="M181 201 L224 170 M213 170 L224 170 L220 181"/>
+    <path d="M181 217 L227 250 M216 250 L227 250 L223 239"/>
+  </g>
+  <circle cx="170" cy="209" r="12" fill="#fbe5d9"/>
+  <circle cx="170" cy="209" r="7" fill="#cf5326"/>
+  <g text-anchor="middle" fill="#a63e18" font-size="16" font-weight="bold">
+    <text x="170" y="187">D–T</text>
+    <text x="170" y="242">source</text>
+  </g>
+
+  <!-- Delay rod on the source-to-detector axis -->
+  <path d="M266 209 H786" stroke="#8095a0" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <rect x="313" y="196" width="194" height="26" fill="#cbd6dd" stroke="#536b7a" stroke-width="2"/>
+  <g text-anchor="middle">
+    <text x="410" y="253" font-weight="bold">Steel delay rod</text>
+    <text x="410" y="278" font-size="17">40 cm long · 3 cm diameter</text>
+  </g>
+
+  <!-- Example photon emitted in the shell -->
+  <circle cx="231" cy="165" r="5" fill="#096687"/>
+  <path d="M231 165 L782 204 M770 196 L782 204 L769 210"
+        fill="none" stroke="#096687" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="615" y="170" text-anchor="middle" fill="#096687" font-weight="bold">Escaping photon</text>
+
+  <!-- Detector crystal -->
+  <rect x="786" y="175" width="68" height="68" fill="#096687" stroke="#144862" stroke-width="2"/>
+  <g text-anchor="middle">
+    <text x="820" y="130" font-weight="bold">Stilbene detector</text>
+    <text x="820" y="154" font-size="17">6 cm long · 6 cm diameter</text>
+  </g>
+
+  <!-- Center-to-center distance -->
+  <path d="M170 313 V351 M820 253 V351 M170 341 H360 M630 341 H820"
+        fill="none" stroke="#536b7a" stroke-width="1.6"/>
+  <path d="M170 341 l11 -5 v10 Z M820 341 l-11 -5 v10 Z" fill="#536b7a"/>
+  <text x="495" y="347" text-anchor="middle" font-size="18">8.5 m from source to detector</text>
+  <text x="480" y="396" text-anchor="middle" font-size="18">The detector measures photons produced by neutrons in water, silica or sodium chloride.</text>
+</svg>
