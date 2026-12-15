@@ -22,8 +22,12 @@ from util import (
 
 parser = argparse.ArgumentParser(description="Process the MC/DC VVP SINBAD suite.")
 parser.add_argument(
-    "sinbad_root",
-    help="Path containing the locally available licensed SINBAD repositories.",
+    "--reference",
+    action="append",
+    type=Path,
+    metavar="PATH",
+    required=True,
+    help="Directory containing licensed SINBAD packages. Repeat for additional directories.",
 )
 parser.add_argument(
     "maestro_run",
@@ -39,7 +43,6 @@ args = parser.parse_args()
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
-sinbad_root = Path(args.sinbad_root).expanduser()
 
 if args.maestro_run is None:
     maestro_runs = sorted(
@@ -100,7 +103,7 @@ for benchmark, case, task in tasks:
         for figure in case_dir.glob(pattern):
             figure.unlink()
 
-    sinbad_inputs = resolve_sinbad_inputs(sinbad_root, benchmark)
+    sinbad_inputs = resolve_sinbad_inputs(args.reference, benchmark)
 
     command = [sys.executable, str(plot_script)]
     command.extend(plot_arguments(output, sinbad_inputs))

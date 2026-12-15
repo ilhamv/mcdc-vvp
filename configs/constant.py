@@ -17,3 +17,6 @@ ALL_SUITES = (
     "performance/serial",
     "performance/parallel",
 )
+
+# Suites that need external reference data during processing.
+REFERENCE_SUITES = ("validation/sinbad",)

@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from configs.constant import RESULTS_DIR, ALL_SUITES, REPO_DIR
+from configs.constant import RESULTS_DIR, ALL_SUITES, REPO_DIR, REFERENCE_SUITES
 
 # ======================================================================================
 # Command-line arguments
@@ -14,7 +14,11 @@ from configs.constant import RESULTS_DIR, ALL_SUITES, REPO_DIR
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument(
-    "--sinbad_root", type=Path, help="Directory containing the SINBAD packages."
+    "--reference",
+    action="append",
+    type=Path,
+    metavar="PATH",
+    help="External reference directory. Repeat for additional directories.",
 )
 args = parser.parse_args()
 
@@ -41,10 +45,11 @@ for suite in ALL_SUITES:
         print("=" * 80)
 
         command = [sys.executable, str(processor)]
-        if suite == "validation/sinbad":
-            if args.sinbad_root is None:
-                parser.error("Pass --sinbad_root PATH to process the SINBAD run.")
-            command.append(str(args.sinbad_root.expanduser().resolve()))
+        if suite in REFERENCE_SUITES:
+            if not args.reference:
+                parser.error(f"Pass --reference PATH to process {suite}.")
+            for path in args.reference:
+                command.extend(["--reference", str(path.expanduser().resolve())])
 
         subprocess.run(
             command,

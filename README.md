@@ -53,7 +53,8 @@ python process.py
 ```
 
 Processing and cleanup cover all registered suites, regardless of the launch list.
-When processing a SINBAD run, use `python process.py --sinbad_root /path/to/sinbad`.
+If a suite needs external reference data, provide each directory with `--reference`.
+For example, to process a SINBAD run, use `python process.py --reference /path/to/sinbad`.
 
 Find the plots and saved configuration in `results/verification/analytical/multigroup/fixed_source/`.
 Run `python prepare_release.py` to collect the PNG figures and GIF animations in `release/`.

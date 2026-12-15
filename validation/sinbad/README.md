@@ -13,9 +13,10 @@ python launch.py --platform dane
 ```
 
 After the study finishes, pass the directory containing your licensed SINBAD packages to the processor.
+Repeat `--reference` if the packages are in separate directories.
 
 ```bash
-python process.py /path/to/sinbad
+python process.py --reference /path/to/sinbad
 ```
 
 Find the comparison plots in `results/<benchmark>/<case>/`.

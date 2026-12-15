@@ -36,20 +36,22 @@ def load_tasks(task_file):
     return configured, tasks
 
 
-def resolve_sinbad_inputs(sinbad_root, benchmark):
+def resolve_sinbad_inputs(reference_dirs, benchmark):
     """Locate the licensed input directory for a supported benchmark."""
-    sinbad_root = Path(sinbad_root).expanduser().resolve()
-    if not sinbad_root.is_dir():
-        raise FileNotFoundError(f"SINBAD repository not found: {sinbad_root}")
-
     token = SINBAD_PACKAGE_TOKENS.get(benchmark)
     if token is None:
         raise ValueError(f"No SINBAD package mapping is defined for '{benchmark}'.")
 
-    matches = sorted(sinbad_root.glob(f"*{token}*/00_Report/10_Inputs"))
+    matches = []
+    for path in reference_dirs:
+        path = path.expanduser().resolve()
+        if not path.is_dir():
+            raise FileNotFoundError(f"Reference directory not found: {path}")
+        matches.extend(path.glob(f"*{token}*/00_Report/10_Inputs"))
+
     if len(matches) != 1:
         raise FileNotFoundError(
-            f"Expected one '{token}' package below {sinbad_root}, found {len(matches)}."
+            f"Expected one '{token}' package in the reference directories, found {len(matches)}."
         )
     return matches[0]
 
