@@ -24,16 +24,14 @@ if str(REPO_DIR) not in sys.path:
 # Load shared VVP configs
 # ======================================================================================
 
+from configs.platform_config import PLATFORMS
 from configs.util import (
     allocation_metadata,
     get_batch_config,
     get_case_walltime,
-    get_platform,
-    get_task_walltime,
-    get_user_config,
-    load_suite_tasks,
     maestro_resources,
     parse_launch_args,
+    resolve_task_resources,
 )
 from verification.util import case_outputs_complete
 
@@ -57,6 +55,9 @@ parser.add_argument(
     help="Override every case job walltime uniformly, in hours.",
 )
 args, resources = parse_launch_args(parser)
+run_local = args.platform is None
+platform = PLATFORMS.get(args.platform)
+platform_name = args.platform or "local"
 
 # ======================================================================================
 # Paths
@@ -71,19 +72,15 @@ study_file = suite_dir / "study.yaml"
 # Tasks and platform settings
 # ======================================================================================
 
-tasks = load_suite_tasks(suite_dir, args.platform, args.N_node)
+with (suite_dir / "task.yaml").open() as stream:
+    tasks = yaml.safe_load(stream)
 if not tasks:
     print("No tasks configured for this suite.")
     raise SystemExit(0)
 
-platform = get_platform(args.platform)
-user = get_user_config(args.platform)
-batch = get_batch_config(platform, user)
-
-
-if batch:
-    for task in tasks.values():
-        get_task_walltime(task, args.walltime)
+resolve_task_resources(tasks, platform, args.N_node)
+if not run_local:
+    batch = get_batch_config(args.platform)
 
 
 # ======================================================================================
@@ -118,16 +115,16 @@ for case_name, task in tasks.items():
     command = f"{sys.executable} {run_case} --target {args.target} --name {case_name}"
 
     # Maestro replaces LAUNCHER with the scheduler-specific process launcher.
-    if batch:
+    if not run_local:
         command += ' --launcher "$(LAUNCHER)"'
 
     case_nodes[case_name] = nodes
     run = {"cmd": command}
 
     # Scheduled studies require explicit resources; local studies run directly.
-    if batch:
-        run.update(maestro_resources(platform, resources, nodes))
+    if not run_local:
         walltime = get_case_walltime(task, platform, args.walltime)
+        run.update(maestro_resources(platform, resources, nodes))
         run["walltime"] = walltime
         case_walltimes[case_name] = walltime
 
@@ -155,7 +152,7 @@ study = {
     "study": steps,
 }
 
-if batch:
+if not run_local:
     study["batch"] = batch
 
 
@@ -190,11 +187,11 @@ if not maestro_runs:
 latest_run = maestro_runs[-1]
 
 launch_config = {
-    "platform": args.platform,
-    "scheduler": platform["scheduler"],
+    "platform": platform_name,
+    "scheduler": "local" if run_local else platform["scheduler"],
     **resources,
     **allocation_metadata(case_nodes, resources["ranks_per_node"]),
-    "walltime": args.walltime if batch else None,
+    "walltime": None if run_local else args.walltime,
     "case_walltimes": case_walltimes,
 }
 
@@ -211,13 +208,13 @@ with (latest_run / "task.yaml").open("w") as f:
 # Summary
 # ======================================================================================
 
-print(f"Platform : {args.platform}")
+print(f"Platform : {platform_name}")
 print(f"Target   : {args.target}")
 print(f"Nodes    : {launch_config['N_node'] or case_nodes}")
 print(f"Python   : {sys.executable}")
 print(f"Study    : {study_file}")
 
-if batch:
+if not run_local:
     print(f"Scheduler: {batch['type']}")
     print(f"Account  : {batch['bank']}")
     print(f"Queue    : {batch.get('queue')}")

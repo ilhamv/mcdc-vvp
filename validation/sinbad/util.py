@@ -16,43 +16,16 @@ RUNNABLE_CASES = {
 
 
 def load_tasks(task_file):
-    """Load and validate the benchmark/case particle-count mapping."""
-    task_file = Path(task_file)
-    with task_file.open("r") as file:
-        configured = yaml.safe_load(file)
+    """Read the configured benchmarks and list their runnable cases."""
+    with Path(task_file).open() as stream:
+        configured = yaml.safe_load(stream)
 
-    if not isinstance(configured, dict) or not configured:
-        raise ValueError(f"Task configuration must be a nonempty mapping: {task_file}")
-
+    # Cleanup also uses this list, so keep it limited to runnable cases.
     tasks = []
     for benchmark, cases in configured.items():
-        if not isinstance(benchmark, str) or not benchmark:
-            raise ValueError("Every benchmark name must be a nonempty string.")
-        if benchmark not in RUNNABLE_CASES:
-            raise ValueError(f"Benchmark '{benchmark}' is not runnable in this suite.")
-        if not isinstance(cases, dict) or not cases:
-            raise ValueError(f"Benchmark '{benchmark}' must contain at least one case.")
-
         for case, task in cases.items():
-            if not isinstance(case, str) or not case:
-                raise ValueError("Every case name must be a nonempty string.")
             if case not in RUNNABLE_CASES[benchmark]:
-                raise ValueError(
-                    f"Case '{benchmark}/{case}' is not runnable in this suite."
-                )
-            if not isinstance(task, dict):
-                raise ValueError(f"Task '{benchmark}/{case}' must define N_particle.")
-
-            N_particle = task.get("N_particle")
-            if (
-                isinstance(N_particle, bool)
-                or not isinstance(N_particle, int)
-                or N_particle <= 0
-            ):
-                raise ValueError(
-                    f"Particle count for '{benchmark}/{case}' must be a positive integer."
-                )
-
+                raise ValueError(f"Case '{benchmark}/{case}' is not runnable.")
             tasks.append((benchmark, case, task))
 
     return configured, tasks

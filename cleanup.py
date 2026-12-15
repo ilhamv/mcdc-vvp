@@ -3,24 +3,8 @@
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
-# ======================================================================================
-# Bootstrap VVP imports
-# ======================================================================================
-
-REPO_DIR = Path(__file__).resolve().parent
-
-# Support running this script from any working directory without installing VVP.
-if str(REPO_DIR) not in sys.path:
-    sys.path.insert(0, str(REPO_DIR))
-
-
-# ======================================================================================
-# Load suite configuration
-# ======================================================================================
-
-from configs.util import ALL_SUITES
+from configs.constant import ALL_SUITES, REPO_DIR, RESULTS_DIR
 
 # ======================================================================================
 # Clean registered suites
@@ -52,9 +36,8 @@ for suite in ALL_SUITES:
 # Remove collected results
 # ======================================================================================
 
-results_dir = REPO_DIR / "results"
-if results_dir.is_dir():
-    shutil.rmtree(results_dir)
+if RESULTS_DIR.is_dir():
+    shutil.rmtree(RESULTS_DIR)
 
 
 # ======================================================================================

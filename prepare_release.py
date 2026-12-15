@@ -1,16 +1,8 @@
 """Prepare flat GitHub release assets from collected VVP results."""
 
 import shutil
-from pathlib import Path
 
-# ======================================================================================
-# Paths
-# ======================================================================================
-
-REPO_DIR = Path(__file__).resolve().parent
-RESULTS_DIR = REPO_DIR / "results"
-RELEASE_DIR = REPO_DIR / "release"
-
+from configs.constant import RELEASE_DIR, RESULTS_DIR
 
 # ======================================================================================
 # Discover result figures

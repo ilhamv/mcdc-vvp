@@ -20,17 +20,16 @@ if str(REPO_DIR) not in sys.path:
 # Load shared VVP configs
 # ======================================================================================
 
+from configs.platform_config import PLATFORMS
 from configs.util import (
     get_batch_config,
     get_case_walltime,
-    get_platform,
-    get_task_walltime,
-    get_user_config,
-    load_suite_tasks,
     maestro_resources,
     parse_launch_args,
+    resolve_task_resources,
 )
 from util import (
+    NODE_COUNTS,
     case_directory,
     task_output_complete,
     performance_tasks,
@@ -62,6 +61,9 @@ parser.add_argument(
     help="Override every matrix job walltime uniformly, in hours.",
 )
 args, resources = parse_launch_args(parser)
+run_local = args.platform is None
+platform = PLATFORMS.get(args.platform)
+platform_name = args.platform or "local"
 
 
 # ======================================================================================
@@ -70,25 +72,25 @@ args, resources = parse_launch_args(parser)
 
 suite_dir = Path(__file__).resolve().parent
 run_case = suite_dir / "run_case.py"
-study_file = suite_dir / f"study_{args.platform}.yaml"
-task_config = load_suite_tasks(suite_dir, args.platform, args.N_node_max)
+study_file = suite_dir / f"study_{platform_name}.yaml"
+with (suite_dir / "task.yaml").open() as stream:
+    task_config = yaml.safe_load(stream)
 if not task_config:
     print("No tasks configured for this suite.")
     raise SystemExit(0)
 
-platform = get_platform(args.platform)
-user = get_user_config(args.platform)
-batch = get_batch_config(platform, user, dry_run=args.dry_run)
+resolve_task_resources(
+    task_config, platform, args.N_node_max, default_nodes=NODE_COUNTS[-1]
+)
+if not run_local:
+    batch = get_batch_config(args.platform, dry_run=args.dry_run)
 
 # ======================================================================================
 # Load tasks
 # ======================================================================================
 
 args.N_node_max = max(settings["N_node"] for settings in task_config.values())
-tasks = performance_tasks(task_config, args.N_node_max, args.platform)
-if batch:
-    for task in tasks:
-        get_task_walltime(task, args.walltime)
+tasks = performance_tasks(task_config, args.N_node_max, platform_name)
 
 
 # ======================================================================================
@@ -99,7 +101,8 @@ if batch:
 steps = []
 skipped_tasks = []
 case_walltimes = {}
-cpu_cores = platform["cpu_cores_per_node"]
+scheduler = "local" if run_local else platform["scheduler"]
+platform_arg = "" if run_local else f"--platform {args.platform} "
 
 for task in tasks:
     case_dir = case_directory(suite_dir, task)
@@ -114,13 +117,13 @@ for task in tasks:
     command = (
         f"{shlex.quote(sys.executable)} {shlex.quote(str(run_case))} "
         f"--name {shlex.quote(task['case'])} "
-        f"--platform {args.platform} --target {args.target} "
+        f"{platform_arg}--target {args.target} "
         f"--nodes {task['N_node']} "
         f"--multiplier {task['workload_multiplier']} "
         f"--N_particle_base {task['N_particle_base']}"
     )
     run = {"cmd": command}
-    if batch:
+    if not run_local:
         walltime = get_case_walltime(task, platform, args.walltime)
         case_walltimes[task["name"]] = walltime
         run.update(
@@ -141,13 +144,13 @@ for task in tasks:
 
 study = {
     "description": {
-        "name": f"maestro_run_{args.platform}",
+        "name": f"maestro_run_{platform_name}",
         "description": "MC/DC parallel-performance scaling study",
     },
     "env": {"variables": {}},
     "study": steps,
 }
-if batch:
+if not run_local:
     study["batch"] = batch
 
 # ======================================================================================
@@ -161,7 +164,7 @@ with study_file.open("w") as stream:
 # Summary
 # ======================================================================================
 
-print(f"Platform : {args.platform}")
+print(f"Platform : {platform_name}")
 print(f"Nodes    : 1 through {args.N_node_max} (powers of two)")
 print(f"Target   : {resources['target']}")
 print(f"Procs    : {resources['ranks_per_node']} per node")
@@ -170,8 +173,8 @@ print(f"Tasks    : {len(steps)}")
 print(f"Skipped  : {len(skipped_tasks)}")
 print(f"Study    : {study_file}")
 print(f"Python   : {sys.executable}")
-print(f"Scheduler: {platform['scheduler']}")
-if batch:
+print(f"Scheduler: {scheduler}")
+if not run_local:
     print(f"Account  : {batch['bank']}")
     print(f"Queue    : {batch.get('queue')}")
     print("Exclusive: True")
@@ -194,20 +197,20 @@ subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 # Save the effective configuration alongside the generated Maestro run.
 maestro_runs = sorted(
-    suite_dir.glob(f"maestro_run_{args.platform}_*"),
+    suite_dir.glob(f"maestro_run_{platform_name}_*"),
     key=lambda path: path.stat().st_mtime,
 )
 if not maestro_runs:
     raise RuntimeError("Maestro did not create a maestro_run_* directory.")
 
 launch_config = {
-    "platform": args.platform,
-    "scheduler": platform["scheduler"],
+    "platform": platform_name,
+    "scheduler": scheduler,
     "N_node_max": args.N_node_max,
-    "cpu_cores_per_node": cpu_cores,
+    "cpu_cores_per_node": 1 if run_local else platform["cpu_cores_per_node"],
     **resources,
     "output_layout": 2,
-    "walltime": args.walltime if batch else None,
+    "walltime": None if run_local else args.walltime,
     "task_walltimes": case_walltimes,
 }
 latest_run = maestro_runs[-1]

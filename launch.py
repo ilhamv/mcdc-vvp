@@ -4,23 +4,7 @@ import argparse
 import subprocess
 import sys
 
-from pathlib import Path
-
-# ======================================================================================
-# Bootstrap VVP imports
-# ======================================================================================
-
-REPO_DIR = Path(__file__).resolve().parent
-
-# Support launching this script from any working directory without installing VVP.
-if str(REPO_DIR) not in sys.path:
-    sys.path.insert(0, str(REPO_DIR))
-
-
-# ======================================================================================
-# Load launch configuration
-# ======================================================================================
-
+from configs.constant import REPO_DIR
 from configs.util import parse_launch_args
 
 # ======================================================================================
@@ -29,6 +13,7 @@ from configs.util import parse_launch_args
 
 parser = argparse.ArgumentParser(description="Launch enabled MC/DC VVP suites.")
 args, _ = parse_launch_args(parser)
+run_local = args.platform is None
 
 from configs.launch_config import SUITES
 
@@ -53,14 +38,9 @@ for suite in SUITES:
         raise FileNotFoundError(f"Suite launcher not found: {launcher}")
 
     # Reuse the active interpreter so suite launchers inherit this environment.
-    command = [
-        sys.executable,
-        str(launcher),
-        "--platform",
-        args.platform,
-        "--target",
-        args.target,
-    ]
+    command = [sys.executable, str(launcher), "--target", args.target]
+    if not run_local:
+        command.extend(["--platform", args.platform])
 
     print("=" * 80)
     print(f"Launching suite: {suite}")

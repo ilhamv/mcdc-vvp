@@ -20,31 +20,19 @@ def task_modes(task):
     modes = tuple(mode for mode in MODES if mode in task)
     if not modes:
         raise ValueError("Each case must define a numba and/or python task block.")
-    for mode in modes:
-        if not isinstance(task[mode], dict):
-            raise ValueError(f"Case {mode} settings must be a mapping.")
     return modes
 
 
-def particle_counts(logN_min, logN_max, N_task):
-    """Return logarithmically spaced particles per batch for a case study."""
-    return np.logspace(logN_min, logN_max, N_task, dtype=int)
-
-
 def task_particle_counts(task, mode):
-    """Return the particle counts configured for one execution mode."""
-    if mode not in task_modes(task):
-        raise ValueError(f"Mode '{mode}' is not enabled for this case.")
+    """Return logarithmically spaced particle counts for one execution mode."""
     settings = task[mode]
-    return particle_counts(
-        settings["logN_min"], settings["logN_max"], settings["N_task"]
+    return np.logspace(
+        settings["logN_min"], settings["logN_max"], settings["N_task"], dtype=int
     )
 
 
 def output_name(mode, N_particle):
     """Return the case-local output name for one mode and particle count."""
-    if mode not in MODES:
-        raise ValueError(f"Unsupported execution mode: {mode}")
     return f"output_{mode}_{int(N_particle)}"
 
 

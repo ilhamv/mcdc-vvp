@@ -6,22 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# ======================================================================================
-# Bootstrap VVP imports
-# ======================================================================================
-
-REPO_DIR = Path(__file__).resolve().parent
-
-# Support running this script from any working directory without installing VVP.
-if str(REPO_DIR) not in sys.path:
-    sys.path.insert(0, str(REPO_DIR))
-
-
-# ======================================================================================
-# Load suite configuration
-# ======================================================================================
-
-from configs.util import ALL_SUITES
+from configs.constant import ALL_SUITES, REPO_DIR, RESULTS_DIR
 
 # ======================================================================================
 # Set up results
@@ -33,8 +18,7 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
-results_dir = REPO_DIR / "results"
-results_dir.mkdir(parents=True, exist_ok=True)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # ======================================================================================
@@ -78,7 +62,7 @@ for suite in ALL_SUITES:
     print(f"Collecting suite: {suite}")
     print("=" * 80)
 
-    destination = results_dir / suite
+    destination = RESULTS_DIR / suite
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     if destination.exists():
@@ -92,5 +76,5 @@ for suite in ALL_SUITES:
 # ======================================================================================
 
 print()
-print(f"Results: {results_dir}")
+print(f"Results: {RESULTS_DIR}")
 print("Processing and collection complete.")

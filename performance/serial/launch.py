@@ -19,14 +19,11 @@ if str(REPO_DIR) not in sys.path:
 # Load shared VVP configs
 # ======================================================================================
 
+from configs.platform_config import PLATFORMS
 from configs.util import (
     get_batch_config,
     get_case_walltime,
-    get_platform,
-    get_task_walltime,
-    get_user_config,
-    load_suite_tasks,
-    platform_names,
+    resolve_task_resources,
 )
 from util import case_outputs_complete, task_modes
 
@@ -37,7 +34,7 @@ from util import case_outputs_complete, task_modes
 parser = argparse.ArgumentParser(
     description="Launch the MC/DC serial-performance suite."
 )
-parser.add_argument("--platform", default="local", choices=platform_names())
+parser.add_argument("--platform", choices=PLATFORMS)
 parser.add_argument("--target", choices=("cpu",), default="cpu")
 parser.add_argument(
     "--walltime",
@@ -47,6 +44,9 @@ parser.add_argument(
 )
 parser.add_argument("--N_node", type=int, default=None)
 args = parser.parse_args()
+run_local = args.platform is None
+platform = PLATFORMS.get(args.platform)
+platform_name = args.platform or "local"
 
 
 # ======================================================================================
@@ -55,25 +55,17 @@ args = parser.parse_args()
 
 suite_dir = Path(__file__).resolve().parent
 run_case = suite_dir / "run_case.py"
-study_file = suite_dir / f"study_{args.platform}.yaml"
-tasks = load_suite_tasks(suite_dir, args.platform, args.N_node)
+study_file = suite_dir / f"study_{platform_name}.yaml"
+with (suite_dir / "task.yaml").open() as stream:
+    tasks = yaml.safe_load(stream)
 if not tasks:
     print("No tasks configured for this suite.")
     raise SystemExit(0)
 
-platform = get_platform(args.platform)
-user = get_user_config(args.platform)
-batch = get_batch_config(platform, user)
-
-# ======================================================================================
-# Load tasks
-# ======================================================================================
-
-
-if batch:
-    for task in tasks.values():
-        for mode in task_modes(task):
-            get_task_walltime(task[mode], args.walltime)
+for modes in tasks.values():
+    resolve_task_resources(modes, platform, args.N_node, max_nodes=1)
+if not run_local:
+    batch = get_batch_config(args.platform)
 
 
 # ======================================================================================
@@ -92,21 +84,16 @@ for case_name, task in tasks.items():
 
     for mode in task_modes(task):
         step_name = f"{case_name.replace('-', '_')}_{mode}"
-        if case_outputs_complete(case_dir, task, mode, args.platform):
+        if case_outputs_complete(case_dir, task, mode, platform_name):
             skipped_tasks.append(step_name)
             print(f"Skip complete case and mode: {case_name}, {mode}")
             continue
 
-        command = (
-            f"{sys.executable} {run_case} --name {case_name} --mode {mode} "
-            f"--platform {args.platform}"
-        )
-        if batch:
-            command += ' --launcher "$(LAUNCHER)"'
-
+        command = f"{sys.executable} {run_case} --name {case_name} --mode {mode}"
         run = {"cmd": command}
-        if batch:
+        if not run_local:
             walltime = get_case_walltime(task[mode], platform, args.walltime)
+            run["cmd"] += f' --platform {args.platform} --launcher "$(LAUNCHER)"'
             case_walltimes[step_name] = walltime
             run.update(nodes=1, procs=1, walltime=walltime, exclusive=True)
 
@@ -124,13 +111,13 @@ if not steps:
 
 study = {
     "description": {
-        "name": f"maestro_run_{args.platform}",
+        "name": f"maestro_run_{platform_name}",
         "description": "MC/DC serial-performance suite",
     },
     "env": {"variables": {}},
     "study": steps,
 }
-if batch:
+if not run_local:
     study["batch"] = batch
 
 # ======================================================================================
@@ -152,7 +139,7 @@ subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 
 # Save the effective configuration alongside the generated Maestro run.
 maestro_runs = sorted(
-    suite_dir.glob(f"maestro_run_{args.platform}_*"),
+    suite_dir.glob(f"maestro_run_{platform_name}_*"),
     key=lambda path: path.stat().st_mtime,
 )
 if not maestro_runs:
@@ -160,11 +147,11 @@ if not maestro_runs:
 latest_run = maestro_runs[-1]
 
 launch_config = {
-    "platform": args.platform,
-    "scheduler": platform["scheduler"],
+    "platform": platform_name,
+    "scheduler": "local" if run_local else platform["scheduler"],
     "N_node": 1,
     "N_process": 1,
-    "walltime": args.walltime if batch else None,
+    "walltime": None if run_local else args.walltime,
     "case_walltimes": case_walltimes,
     "output_layout": 2,
 }
@@ -177,7 +164,7 @@ with (latest_run / "task.yaml").open("w") as stream:
 # Summary
 # ======================================================================================
 
-print(f"Platform : {args.platform}")
+print(f"Platform : {platform_name}")
 print("Nodes    : 1")
 print("Procs    : 1")
 print(f"Python   : {sys.executable}")
@@ -185,7 +172,7 @@ print(f"Jobs     : {len(steps)} (one per case and mode)")
 print(f"Skipped  : {len(skipped_tasks)}")
 print(f"Study    : {study_file}")
 
-if batch:
+if not run_local:
     print(f"Scheduler: {platform['scheduler']}")
     print(f"Account  : {batch['bank']}")
     print(f"Queue    : {batch.get('queue')}")

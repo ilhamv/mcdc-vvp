@@ -16,7 +16,7 @@ from util import (
     task_particle_counts,
 )
 
-from configs.util import platform_names
+from configs.platform_config import PLATFORMS
 
 # ======================================================================================
 # Command-line arguments
@@ -25,7 +25,7 @@ from configs.util import platform_names
 parser = argparse.ArgumentParser(description="Run one MC/DC serial-performance case.")
 parser.add_argument("--name", required=True, help="Serial-performance case name.")
 parser.add_argument("--mode", required=True, choices=MODES)
-parser.add_argument("--platform", required=True, choices=platform_names())
+parser.add_argument("--platform", choices=PLATFORMS)
 parser.add_argument("--task-file", default="task.yaml")
 parser.add_argument(
     "--launcher",
@@ -41,7 +41,7 @@ args = parser.parse_args()
 
 suite_dir = Path(__file__).resolve().parent
 case_dir = suite_dir / "cases" / args.name
-output_dir = output_directory(case_dir, args.platform)
+output_dir = output_directory(case_dir, args.platform or "local")
 task_file = suite_dir / args.task_file
 
 if not case_dir.is_dir():

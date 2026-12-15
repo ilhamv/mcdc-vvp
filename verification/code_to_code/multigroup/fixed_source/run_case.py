@@ -14,6 +14,7 @@ REPO_DIR = Path(__file__).resolve().parents[4]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
+from configs.constant import TARGETS
 from configs.util import existing_output, mcdc_flags
 
 # ======================================================================================
@@ -30,7 +31,7 @@ parser.add_argument(
     default="",
     help="Process launch command supplied by Maestro.",
 )
-parser.add_argument("--target", choices=("cpu", "gpu"), default="cpu")
+parser.add_argument("--target", choices=TARGETS, default="cpu")
 args = parser.parse_args()
 
 

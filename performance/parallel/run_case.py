@@ -19,7 +19,7 @@ from util import (
     performance_task,
     task_output_complete,
 )
-from configs.util import mcdc_flags, platform_names, platform_resources
+from configs.util import mcdc_flags, parse_launch_args
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
@@ -27,18 +27,16 @@ parser.add_argument("--nodes", type=int, required=True)
 parser.add_argument("--multiplier", type=int, required=True)
 parser.add_argument("--N_particle_base", type=int, required=True)
 parser.add_argument("--launcher", default="")
-parser.add_argument("--platform", choices=platform_names(), required=True)
-parser.add_argument("--target", choices=("cpu", "gpu"), default="cpu")
-args = parser.parse_args()
+args, _ = parse_launch_args(parser)
+platform_name = args.platform or "local"
 
 suite_dir = Path(__file__).resolve().parent
-platform_resources(args.platform, args.target)
 task = performance_task(
     args.name,
     args.N_particle_base,
     args.nodes,
     args.multiplier,
-    args.platform,
+    platform_name,
 )
 case_dir = case_directory(suite_dir, task)
 input_file = case_dir / "input.py"
@@ -55,13 +53,13 @@ if task_output_complete(suite_dir, task, args.target):
 # Keep each launch's caches separate, including retries of the same matrix point.
 # Use the shared suite filesystem so every MPI rank can load rank zero's artifacts.
 output_dir.mkdir(parents=True, exist_ok=True)
-workspaces_dir = suite_dir / "workspaces" / args.platform
+workspaces_dir = suite_dir / "workspaces" / platform_name
 workspaces_dir.mkdir(parents=True, exist_ok=True)
 work_dir = Path(tempfile.mkdtemp(prefix=f"{task['name']}_", dir=workspaces_dir))
 env = os.environ.copy()
 env["NUMBA_CACHE_DIR"] = str(work_dir / "__numba_cache__")
 
-launcher = [] if args.platform == "local" else shlex.split(args.launcher)
+launcher = [] if args.platform is None else shlex.split(args.launcher)
 command = [
     *launcher,
     sys.executable,
@@ -73,7 +71,7 @@ command = [
 ]
 print("=" * 80)
 print(f"Task                : {task['name']}")
-print(f"Platform / target   : {args.platform} / {args.target}")
+print(f"Platform / target   : {platform_name} / {args.target}")
 print(f"Nodes               : {task['N_node']}")
 print(f"Workload multiplier : {task['workload_multiplier']}")
 print(f"Particles per batch : {task['N_particle']}")

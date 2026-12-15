@@ -21,14 +21,12 @@ if str(REPO_DIR) not in sys.path:
 # Load shared VVP configs
 # ======================================================================================
 
+from configs.platform_config import PLATFORMS
 from configs.util import (
     allocation_metadata,
     existing_output,
     get_batch_config,
     get_case_walltime,
-    get_platform,
-    get_task_walltime,
-    get_user_config,
     maestro_resources,
     parse_launch_args,
     resolve_task_resources,
@@ -48,6 +46,9 @@ parser.add_argument(
     help="Override every case job walltime uniformly, in hours.",
 )
 args, resources = parse_launch_args(parser)
+run_local = args.platform is None
+platform = PLATFORMS.get(args.platform)
+platform_name = args.platform or "local"
 
 # ======================================================================================
 # Paths and tasks
@@ -58,29 +59,11 @@ task_file = suite_dir / "task.yaml"
 run_case = suite_dir / "run_case.py"
 study_file = suite_dir / "study.yaml"
 
-config, _ = load_tasks(task_file)
-task_config = resolve_task_resources(config, suite_dir, args.platform, args.N_node)
-if not task_config:
-    print("No tasks configured for this suite.")
-    raise SystemExit(0)
-tasks = [
-    (benchmark, case, task)
-    for benchmark, cases in task_config.items()
-    for case, task in cases.items()
-]
-
-
-# ======================================================================================
-# Platform settings
-# ======================================================================================
-
-platform = get_platform(args.platform)
-user = get_user_config(args.platform)
-batch = get_batch_config(platform, user)
-
-if batch:
-    for benchmark, case, task in tasks:
-        get_task_walltime(task, args.walltime)
+task_config, tasks = load_tasks(task_file)
+for cases in task_config.values():
+    resolve_task_resources(cases, platform, args.N_node)
+if not run_local:
+    batch = get_batch_config(args.platform)
 
 
 # ======================================================================================
@@ -109,12 +92,12 @@ for benchmark, case, task in tasks:
 
     safe_name = name.replace("-", "_").replace("/", "__")
     command = f"{sys.executable} {run_case} --target {args.target} --benchmark {benchmark} --case {case}"
-    if batch:
+    if not run_local:
         command += ' --launcher "$(LAUNCHER)"'
 
     case_nodes[name] = nodes
     run = {"cmd": command}
-    if batch:
+    if not run_local:
         walltime = get_case_walltime(task, platform, args.walltime)
         case_walltimes[name] = walltime
         run.update(maestro_resources(platform, resources, nodes))
@@ -141,7 +124,7 @@ study = {
     "study": steps,
 }
 
-if batch:
+if not run_local:
     study["batch"] = batch
 
 
@@ -167,11 +150,11 @@ if not maestro_runs:
 
 latest_run = maestro_runs[-1]
 launch_config = {
-    "platform": args.platform,
-    "scheduler": platform["scheduler"],
+    "platform": platform_name,
+    "scheduler": "local" if run_local else platform["scheduler"],
     **resources,
     **allocation_metadata(case_nodes, resources["ranks_per_node"]),
-    "walltime": args.walltime if batch else None,
+    "walltime": None if run_local else args.walltime,
     "case_walltimes": case_walltimes,
 }
 
@@ -185,12 +168,12 @@ with (latest_run / "task.yaml").open("w") as file:
 # Summary
 # ======================================================================================
 
-print(f"Platform : {args.platform}")
+print(f"Platform : {platform_name}")
 print(f"Target   : {args.target}")
 print(f"Nodes    : {launch_config['N_node'] or case_nodes}")
 print(f"Python   : {sys.executable}")
 print(f"Study    : {study_file}")
-if batch:
+if not run_local:
     print(f"Scheduler: {batch['type']}")
     print(f"Account  : {batch['bank']}")
     print(f"Queue    : {batch.get('queue')}")
