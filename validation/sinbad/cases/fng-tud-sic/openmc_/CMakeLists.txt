@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 project(fng_source LANGUAGES C CXX)
 find_package(HDF5 REQUIRED COMPONENTS C HL)
-find_package(OpenMC 0.16.0 REQUIRED)
+find_package(OpenMC REQUIRED)
 add_library(fng_source MODULE source.cpp)
 target_compile_features(fng_source PRIVATE cxx_std_17)
 target_link_libraries(fng_source PRIVATE OpenMC::libopenmc)
