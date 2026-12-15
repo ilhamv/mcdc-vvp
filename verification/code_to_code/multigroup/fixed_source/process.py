@@ -87,10 +87,11 @@ shutil.copy2(task_file, results_dir / "task.yaml")
 
 
 # ======================================================================================
-# Case figure cleanup and collection
+# Process cases and collect their figures
 # ======================================================================================
 
 
+# Case figure cleanup and collection
 def clear_case_figures(case_dir):
     """Remove figures left by an earlier processing run."""
     for pattern in ("*.png", "*.gif"):
@@ -104,10 +105,6 @@ def collect_case_figures(case_dir, destination, case_name, patterns):
         for figure in case_dir.glob(pattern):
             figure.replace(destination / f"{case_name}_{figure.name}")
 
-
-# ======================================================================================
-# Process cases and collect their figures
-# ======================================================================================
 
 for case_name, task in tasks.items():
     case_dir = suite_dir / "cases" / case_name

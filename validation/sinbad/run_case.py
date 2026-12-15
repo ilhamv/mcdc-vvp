@@ -60,20 +60,16 @@ N_particle = task["N_particle"]
 
 
 # ======================================================================================
-# Check for an existing output
+# Run case
 # ======================================================================================
 
+# Check for an existing output
 output = f"output_{N_particle}"
 expected_output = output_file(case_dir, N_particle)
 
 if existing_output(expected_output, args.target):
     print(f"Skip existing output: {args.benchmark}/{args.case}, N={N_particle}")
     raise SystemExit(0)
-
-
-# ======================================================================================
-# Run case
-# ======================================================================================
 
 command = [
     *shlex.split(args.launcher),

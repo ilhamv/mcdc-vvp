@@ -280,10 +280,11 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
 
 
 # ======================================================================================
-# Measured performance
+# Helpers
 # ======================================================================================
 
 
+# Measured performance
 def performance_metrics(output_file):
     """Read measured performance and settings from one MC/DC output."""
     with h5py.File(output_file, "r") as output:
@@ -309,11 +310,7 @@ def performance_metrics(output_file):
     return metrics
 
 
-# ======================================================================================
 # Figure formatting and export
-# ======================================================================================
-
-
 def add_series(axis, records, metric):
     """Plot each mode using its own available history counts."""
     for mode, color, linestyle, marker, label in (

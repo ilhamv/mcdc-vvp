@@ -4,7 +4,7 @@ import h5py
 import numpy as np
 
 # ======================================================================================
-# Completed simulation outputs
+# Simulation outputs and precision relative to a reference
 # ======================================================================================
 
 
@@ -15,11 +15,6 @@ def output_complete(output_file):
     with h5py.File(output_file, "r") as output:
         tally_score_paths(output)
     return True
-
-
-# ======================================================================================
-# Precision relative to a reference
-# ======================================================================================
 
 
 def maximum_relative_variance(output_file, reference_file):
@@ -91,10 +86,11 @@ def maximum_relative_variance(output_file, reference_file):
 
 
 # ======================================================================================
-# Shared tally checks
+# Helpers
 # ======================================================================================
 
 
+# Tally checks
 def tally_score_paths(output):
     """Return tally-score groups with matching mean and standard-deviation datasets."""
     paths = []

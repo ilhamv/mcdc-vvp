@@ -218,11 +218,7 @@ def collect_records(suite_dir, studies):
     return records
 
 
-# ======================================================================================
 # Precision and figure of merit
-# ======================================================================================
-
-
 def add_precision(suite_dir, records):
     """Use one reference and fixed nonzero-bin mask across all compared groups."""
     if len({record["N_batch"] for record in records}) != 1:
@@ -271,10 +267,11 @@ def add_precision(suite_dir, records):
 
 
 # ======================================================================================
-# CSV output
+# Helpers
 # ======================================================================================
 
 
+# CSV output
 def write_records(path, records):
     """Export measured or interpolated records with their provenance."""
     with path.open("w", newline="") as stream:

@@ -87,10 +87,7 @@ resolve_task_resources(
 if not run_local:
     batch = get_batch_config(args.platform, dry_run=args.dry_run)
 
-# ======================================================================================
 # Expand the scaling study
-# ======================================================================================
-
 args.N_node_max = max(settings["N_node"] for settings in task_config.values())
 tasks = performance_tasks(task_config, args.N_node_max, platform_name)
 
@@ -156,16 +153,13 @@ if not run_local:
     study["batch"] = batch
 
 # ======================================================================================
-# Write Maestro study
+# Write and launch Maestro study
 # ======================================================================================
 
 with study_file.open("w") as stream:
     yaml.dump(study, stream, sort_keys=False)
 
-# ======================================================================================
 # Study summary and dry run
-# ======================================================================================
-
 print(f"Platform : {platform_name}")
 print(f"Nodes    : 1 through {args.N_node_max} (powers of two)")
 print(f"Target   : {resources['target']}")
@@ -186,10 +180,6 @@ if not run_local:
 
 if args.dry_run or not steps:
     raise SystemExit(0)
-
-# ======================================================================================
-# Launch Maestro
-# ======================================================================================
 
 subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 

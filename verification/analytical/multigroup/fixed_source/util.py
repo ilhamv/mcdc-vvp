@@ -2,27 +2,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # ======================================================================================
-# Flux errors
-# ======================================================================================
-
-
-def error(val, ref):
-    return np.sqrt(np.average((val - ref) ** 2) / np.sum(ref**2))
-
-
-def error_max(val, ref):
-    return np.max(val - ref) / np.max(ref)
-
-
-def rerror(val, ref):
-    return np.sqrt(np.sum(((val - ref) / ref) ** 2)) / ref.size
-
-
-def rerror_max(val, ref):
-    return np.max(np.abs((val - ref) / ref))
-
-
-# ======================================================================================
 # Convergence plots
 # ======================================================================================
 
@@ -73,3 +52,25 @@ def plot_convergence_k(name, N_particle, error):
 
     plt.savefig(name + ".png")
     plt.clf()
+
+
+# ======================================================================================
+# Helpers
+# ======================================================================================
+
+
+# Flux errors
+def error(val, ref):
+    return np.sqrt(np.average((val - ref) ** 2) / np.sum(ref**2))
+
+
+def error_max(val, ref):
+    return np.max(val - ref) / np.max(ref)
+
+
+def rerror(val, ref):
+    return np.sqrt(np.sum(((val - ref) / ref) ** 2)) / ref.size
+
+
+def rerror_max(val, ref):
+    return np.max(np.abs((val - ref) / ref))

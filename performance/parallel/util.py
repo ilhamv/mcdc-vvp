@@ -18,7 +18,7 @@ WORKLOAD_MULTIPLIERS = (1, 2, 4, 8, 16)
 
 
 # ======================================================================================
-# Scaling study and individual tasks
+# Scaling study and task completion
 # ======================================================================================
 
 
@@ -70,11 +70,6 @@ def performance_task(case_name, N_particle_base, N_node, multiplier, platform="d
     }
 
 
-# ======================================================================================
-# Completed task outputs
-# ======================================================================================
-
-
 def task_output_complete(suite_directory, task, target="cpu"):
     """Skip matching outputs but reject files from a different calibration."""
     path = output_directory(suite_directory, task) / f"{output_name(task)}.h5"
@@ -100,10 +95,11 @@ def task_output_complete(suite_directory, task, target="cpu"):
 
 
 # ======================================================================================
-# Case and output paths
+# Helpers
 # ======================================================================================
 
 
+# Case and output paths
 def case_directory(suite_directory, task):
     """Return the case directory shared by all its matrix points."""
     return Path(suite_directory) / "cases" / task["case"]

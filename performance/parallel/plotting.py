@@ -12,20 +12,8 @@ LINESTYLES = ("-", "--", ":", "-.", (0, (5, 1, 1, 1)), (0, (1, 1)), (0, (5, 2)))
 
 
 # ======================================================================================
-# Measured performance curves
+# Performance curves and scaling at matched workloads
 # ======================================================================================
-
-
-def grouped_curves(records):
-    """Group measured points by platform, method, and allocation."""
-    curves = defaultdict(list)
-    for record in records:
-        curves[(record["platform"], record["method"], record["N_node"])].append(record)
-    for key, curve in curves.items():
-        curve.sort(key=lambda r: r["N_history"])
-        if len({r["N_history"] for r in curve}) != len(curve):
-            raise ValueError(f"Duplicate workloads in comparison curve {key}.")
-    return dict(sorted(curves.items()))
 
 
 def performance_figures(records, comparison, destination):
@@ -62,53 +50,6 @@ def performance_figures(records, comparison, destination):
     )
     figure.tight_layout()
     finish_figure(figure, destination / "performance_envelope.png")
-
-
-def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
-    """Draw measurements with consistent group colors and node-count styles."""
-    groups = sorted({key[:2] for key in curves})
-    nodes = sorted({key[2] for key in curves})
-    for (platform, method, count), curve in curves.items():
-        color = COLORS[groups.index((platform, method)) % len(COLORS)]
-        values = np.array([r[metric] for r in curve], dtype=float)
-        values[~np.isfinite(values) | (values <= 0)] = np.nan
-        axis.plot(
-            [r["N_history"] for r in curve],
-            values,
-            color=color,
-            linestyle=LINESTYLES[nodes.index(count) % len(LINESTYLES)],
-            marker="o",
-            markerfacecolor="none",
-            markersize=4,
-            label=f"{platform} · {method} · {count} node{'s' if count != 1 else ''}",
-        )
-    axis.set_xscale("log")
-    valid = any(
-        np.isfinite(r[metric]) and r[metric] > 0 for c in curves.values() for r in c
-    )
-    if logarithmic and valid:
-        positive = [
-            r[metric]
-            for c in curves.values()
-            for r in c
-            if np.isfinite(r[metric]) and r[metric] > 0
-        ]
-        if max(positive) / min(positive) < 1.01:
-            axis.set_ylim(min(positive) * 0.8, max(positive) * 1.2)
-        axis.set_yscale("log")
-    else:
-        axis.set_ylim(bottom=0)
-    if not valid:
-        axis.text(
-            0.5, 0.5, "No finite positive values", transform=axis.transAxes, ha="center"
-        )
-    axis.set(xlabel="Total histories, N", ylabel=ylabel)
-    style_axis(axis)
-
-
-# ======================================================================================
-# Scaling at matched workloads
-# ======================================================================================
 
 
 def scaling_summary(records, comparison, destination, factor, steps):
@@ -211,6 +152,67 @@ def scaling_summary(records, comparison, destination, factor, steps):
     return rows
 
 
+# ======================================================================================
+# Helpers
+# ======================================================================================
+
+
+# Measured performance curves
+def grouped_curves(records):
+    """Group measured points by platform, method, and allocation."""
+    curves = defaultdict(list)
+    for record in records:
+        curves[(record["platform"], record["method"], record["N_node"])].append(record)
+    for key, curve in curves.items():
+        curve.sort(key=lambda r: r["N_history"])
+        if len({r["N_history"] for r in curve}) != len(curve):
+            raise ValueError(f"Duplicate workloads in comparison curve {key}.")
+    return dict(sorted(curves.items()))
+
+
+def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
+    """Draw measurements with consistent group colors and node-count styles."""
+    groups = sorted({key[:2] for key in curves})
+    nodes = sorted({key[2] for key in curves})
+    for (platform, method, count), curve in curves.items():
+        color = COLORS[groups.index((platform, method)) % len(COLORS)]
+        values = np.array([r[metric] for r in curve], dtype=float)
+        values[~np.isfinite(values) | (values <= 0)] = np.nan
+        axis.plot(
+            [r["N_history"] for r in curve],
+            values,
+            color=color,
+            linestyle=LINESTYLES[nodes.index(count) % len(LINESTYLES)],
+            marker="o",
+            markerfacecolor="none",
+            markersize=4,
+            label=f"{platform} · {method} · {count} node{'s' if count != 1 else ''}",
+        )
+    axis.set_xscale("log")
+    valid = any(
+        np.isfinite(r[metric]) and r[metric] > 0 for c in curves.values() for r in c
+    )
+    if logarithmic and valid:
+        positive = [
+            r[metric]
+            for c in curves.values()
+            for r in c
+            if np.isfinite(r[metric]) and r[metric] > 0
+        ]
+        if max(positive) / min(positive) < 1.01:
+            axis.set_ylim(min(positive) * 0.8, max(positive) * 1.2)
+        axis.set_yscale("log")
+    else:
+        axis.set_ylim(bottom=0)
+    if not valid:
+        axis.text(
+            0.5, 0.5, "No finite positive values", transform=axis.transAxes, ha="center"
+        )
+    axis.set(xlabel="Total histories, N", ylabel=ylabel)
+    style_axis(axis)
+
+
+# Workload selection and interpolation
 def summary_points(curves, factor, steps):
     """Choose shared workloads for both wings, stopping before extrapolation."""
     groups = sorted({key[:2] for key in curves})
@@ -309,11 +311,7 @@ def sample_curve(curve, histories):
     }
 
 
-# ======================================================================================
-# Shared figure formatting and export
-# ======================================================================================
-
-
+# Figure formatting and export
 def style_axis(axis):
     """Keep performance axes readable without obscuring the observations."""
     axis.spines[["top", "right"]].set_visible(False)

@@ -16,7 +16,7 @@ MODES = ("numba", "python")
 
 
 # ======================================================================================
-# Execution modes and particle counts
+# Execution modes and case completion
 # ======================================================================================
 
 
@@ -26,19 +26,6 @@ def task_modes(task):
     if not modes:
         raise ValueError("Each case must define a numba and/or python task block.")
     return modes
-
-
-def task_particle_counts(task, mode):
-    """Return logarithmically spaced particle counts for one execution mode."""
-    settings = task[mode]
-    return np.logspace(
-        settings["logN_min"], settings["logN_max"], settings["N_task"], dtype=int
-    )
-
-
-# ======================================================================================
-# Completed case outputs
-# ======================================================================================
 
 
 def case_outputs_complete(case_dir, task, mode, platform):
@@ -51,10 +38,20 @@ def case_outputs_complete(case_dir, task, mode, platform):
 
 
 # ======================================================================================
-# Output paths
+# Helpers
 # ======================================================================================
 
 
+# Particle counts
+def task_particle_counts(task, mode):
+    """Return logarithmically spaced particle counts for one execution mode."""
+    settings = task[mode]
+    return np.logspace(
+        settings["logN_min"], settings["logN_max"], settings["N_task"], dtype=int
+    )
+
+
+# Output paths
 def output_directory(case_dir, platform):
     """Keep each platform's outputs separate within a case."""
     return Path(case_dir) / "outputs" / platform

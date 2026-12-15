@@ -129,16 +129,11 @@ if not run_local:
 
 
 # ======================================================================================
-# Write Maestro study
+# Write and launch Maestro study
 # ======================================================================================
 
 with study_file.open("w") as file:
     yaml.dump(study, file, sort_keys=False)
-
-
-# ======================================================================================
-# Launch Maestro
-# ======================================================================================
 
 subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 

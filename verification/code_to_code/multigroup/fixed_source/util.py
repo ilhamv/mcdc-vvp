@@ -9,13 +9,8 @@ import numpy as np
 from matplotlib.colors import LogNorm, Normalize
 
 # ======================================================================================
-# Particle counts and reference files
+# Reference files and comparison solution
 # ======================================================================================
-
-
-def particle_counts(logN_min, logN_max, N_task):
-    """Return logarithmically spaced particles per batch for a case study."""
-    return np.logspace(logN_min, logN_max, N_task, dtype=int)
 
 
 def require_reference_files(case_dir, N_task):
@@ -57,11 +52,6 @@ def load_openmc_tally(path, name):
     raise KeyError(f"OpenMC tally '{name}' not found in {path}")
 
 
-# ======================================================================================
-# Reference solution
-# ======================================================================================
-
-
 def comparison_reference(*results):
     """Return the arithmetic mean of the participating code estimates."""
     if len(results) < 2:
@@ -76,6 +66,11 @@ def comparison_reference(*results):
     for result in results:
         reference += result
     return reference / len(results)
+
+
+# ======================================================================================
+# Convergence and spatial comparisons
+# ======================================================================================
 
 
 def animate_spatial_reference(
@@ -163,49 +158,6 @@ def animate_spatial_reference(
     plt.close(fig)
 
 
-# ======================================================================================
-# Convergence with particle count
-# ======================================================================================
-
-
-def relative_difference_metrics(reference, *results):
-    """Return pairwise L2 and maximum differences against a fixed reference."""
-    reference = np.asarray(reference)
-    results = tuple(np.asarray(result) for result in results)
-
-    if len(results) < 2:
-        raise ValueError("At least two code estimates are required.")
-    if any(result.shape != reference.shape for result in results):
-        raise ValueError("The reference and code estimates must have the same shape.")
-
-    nonzero = np.abs(reference) > 0.0
-
-    if not np.any(nonzero):
-        return 0.0, 0.0
-
-    squared_norms = []
-    maximum = 0.0
-    for first in range(len(results) - 1):
-        for second in range(first + 1, len(results)):
-            difference = (
-                results[first][nonzero] - results[second][nonzero]
-            ) / reference[nonzero]
-            squared_norms.append(np.linalg.norm(difference) ** 2)
-            maximum = max(maximum, float(np.max(np.abs(difference))))
-
-    return np.sqrt(np.mean(squared_norms)), maximum
-
-
-def relative_difference_l2(reference, *results):
-    """Return the pair-averaged L2 norm against a fixed comparison reference."""
-    return relative_difference_metrics(reference, *results)[0]
-
-
-def relative_difference_max(reference, *results):
-    """Return the maximum absolute pairwise difference against a fixed reference."""
-    return relative_difference_metrics(reference, *results)[1]
-
-
 def plot_convergence(score, N_history, difference_l2, difference_max):
     """Plot code-to-code differences with Monte Carlo convergence guides."""
     N_history = np.asarray(N_history)
@@ -254,11 +206,6 @@ def plot_convergence(score, N_history, difference_l2, difference_max):
         pad_inches=0,
     )
     plt.close(fig)
-
-
-# ======================================================================================
-# Spatial comparisons
-# ======================================================================================
 
 
 def animate_spatial_comparison(
@@ -328,21 +275,6 @@ def animate_spatial_comparison(
         dpi=120,
     )
     plt.close(fig)
-
-
-def relative_difference(reference, first, second):
-    """Return the pointwise difference between two codes relative to a reference."""
-    reference = np.asarray(reference)
-    first = np.asarray(first)
-    second = np.asarray(second)
-
-    if first.shape != reference.shape or second.shape != reference.shape:
-        raise ValueError("The reference and code estimates must have the same shape.")
-
-    difference = np.zeros_like(reference, dtype=np.float64)
-    nonzero = np.abs(reference) > 0.0
-    difference[nonzero] = (first[nonzero] - second[nonzero]) / reference[nonzero]
-    return difference
 
 
 def animate_spatial_difference(
@@ -436,10 +368,71 @@ def animate_spatial_difference(
 
 
 # ======================================================================================
-# Shared projections and color scales
+# Helpers
 # ======================================================================================
 
 
+# Particle counts
+def particle_counts(logN_min, logN_max, N_task):
+    """Return logarithmically spaced particles per batch for a case study."""
+    return np.logspace(logN_min, logN_max, N_task, dtype=int)
+
+
+# Relative differences
+def relative_difference_metrics(reference, *results):
+    """Return pairwise L2 and maximum differences against a fixed reference."""
+    reference = np.asarray(reference)
+    results = tuple(np.asarray(result) for result in results)
+
+    if len(results) < 2:
+        raise ValueError("At least two code estimates are required.")
+    if any(result.shape != reference.shape for result in results):
+        raise ValueError("The reference and code estimates must have the same shape.")
+
+    nonzero = np.abs(reference) > 0.0
+
+    if not np.any(nonzero):
+        return 0.0, 0.0
+
+    squared_norms = []
+    maximum = 0.0
+    for first in range(len(results) - 1):
+        for second in range(first + 1, len(results)):
+            difference = (
+                results[first][nonzero] - results[second][nonzero]
+            ) / reference[nonzero]
+            squared_norms.append(np.linalg.norm(difference) ** 2)
+            maximum = max(maximum, float(np.max(np.abs(difference))))
+
+    return np.sqrt(np.mean(squared_norms)), maximum
+
+
+def relative_difference_l2(reference, *results):
+    """Return the pair-averaged L2 norm against a fixed comparison reference."""
+    return relative_difference_metrics(reference, *results)[0]
+
+
+def relative_difference_max(reference, *results):
+    """Return the maximum absolute pairwise difference against a fixed reference."""
+    return relative_difference_metrics(reference, *results)[1]
+
+
+def relative_difference(reference, first, second):
+    """Return the pointwise difference between two codes relative to a reference."""
+    reference = np.asarray(reference)
+    first = np.asarray(first)
+    second = np.asarray(second)
+
+    if first.shape != reference.shape or second.shape != reference.shape:
+        raise ValueError("The reference and code estimates must have the same shape.")
+
+    difference = np.zeros_like(reference, dtype=np.float64)
+    nonzero = np.abs(reference) > 0.0
+    difference[nonzero] = (first[nonzero] - second[nonzero]) / reference[nonzero]
+    return difference
+
+
+# Spatial projections and color scales
 def _spatial_projections(result):
     """Integrate a time-dependent 3D field into its three planar projections."""
     result = np.asarray(result)

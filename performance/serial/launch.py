@@ -123,15 +123,11 @@ if not run_local:
     study["batch"] = batch
 
 # ======================================================================================
-# Write Maestro study
+# Write and launch Maestro study
 # ======================================================================================
 
 with study_file.open("w") as stream:
     yaml.dump(study, stream, sort_keys=False)
-
-# ======================================================================================
-# Launch Maestro
-# ======================================================================================
 
 subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 

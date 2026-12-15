@@ -152,10 +152,11 @@ def allocation_metadata(case_nodes, ranks_per_node):
 
 
 # ======================================================================================
-# MC/DC case execution
+# Helpers
 # ======================================================================================
 
 
+# MC/DC case execution
 def mcdc_flags(target, caching=True):
     """Build MC/DC execution flags for a compiled case."""
     flags = ["--mode=numba", f"--target={target}"]

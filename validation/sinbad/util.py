@@ -16,7 +16,7 @@ RUNNABLE_CASES = {
 
 
 # ======================================================================================
-# Configured cases and simulation outputs
+# Suite tasks and SINBAD inputs
 # ======================================================================================
 
 
@@ -34,21 +34,6 @@ def load_tasks(task_file):
             tasks.append((benchmark, case, task))
 
     return configured, tasks
-
-
-def case_directory(suite_dir, benchmark, case):
-    """Return the directory containing one benchmark case."""
-    return Path(suite_dir) / benchmark / case
-
-
-def output_file(case_dir, N_particle):
-    """Return the expected output path for one configured case."""
-    return Path(case_dir) / f"output_{N_particle}.h5"
-
-
-# ======================================================================================
-# SINBAD data and plotting arguments
-# ======================================================================================
 
 
 def resolve_sinbad_inputs(sinbad_root, benchmark):
@@ -69,6 +54,23 @@ def resolve_sinbad_inputs(sinbad_root, benchmark):
     return matches[0]
 
 
+# ======================================================================================
+# Helpers
+# ======================================================================================
+
+
+# Case and output paths
+def case_directory(suite_dir, benchmark, case):
+    """Return the directory containing one benchmark case."""
+    return Path(suite_dir) / benchmark / case
+
+
+def output_file(case_dir, N_particle):
+    """Return the expected output path for one configured case."""
+    return Path(case_dir) / f"output_{N_particle}.h5"
+
+
+# Plotting arguments
 def plot_arguments(output, sinbad_inputs):
     """Return the positional arguments used by every runnable case plot."""
     return [str(output), str(sinbad_inputs)]

@@ -2,16 +2,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # ======================================================================================
-# Relative error
-# ======================================================================================
-
-
-def relative_error(value, reference):
-    """Return the relative Euclidean error against a reference array."""
-    return np.linalg.norm(value - reference) / np.linalg.norm(reference)
-
-
-# ======================================================================================
 # Convergence and multiplication factor plots
 # ======================================================================================
 
@@ -63,3 +53,14 @@ def plot_k_estimates(active_cycles, estimates, uncertainties, reference):
     ax.legend()
     fig.savefig("k-effective_errorbar.png", bbox_inches="tight")
     plt.close(fig)
+
+
+# ======================================================================================
+# Helpers
+# ======================================================================================
+
+
+# Relative error
+def relative_error(value, reference):
+    """Return the relative Euclidean error against a reference array."""
+    return np.linalg.norm(value - reference) / np.linalg.norm(reference)
