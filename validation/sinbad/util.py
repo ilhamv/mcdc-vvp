@@ -64,7 +64,7 @@ def resolve_sinbad_inputs(reference_dirs, benchmark):
 # Case and output paths
 def case_directory(suite_dir, benchmark, case):
     """Return the directory containing one benchmark case."""
-    return Path(suite_dir) / benchmark / case
+    return Path(suite_dir) / "cases" / benchmark / case
 
 
 def output_file(case_dir, N_particle):

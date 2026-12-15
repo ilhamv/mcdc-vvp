@@ -3,7 +3,7 @@
 The geometry, materials, D-T source law, detectors, and tally grids are defined
 in this file from the detailed benchmark models.  The circular neutron-emission
 spot is represented by an equal-area rectangular block spanning the modeled
-Ti-T target thickness; see README.md before interpreting C/E results.
+Ti-T target thickness.
 """
 
 from pathlib import Path
@@ -136,7 +136,7 @@ simulation = mcdc.Simulation("SINBAD OKTAVIAN Si-60 neutron-leakage experiment")
 # The detailed benchmark model specifies atomic densities in atoms/(barn cm).
 # Its natural-element carbon and argon entries are expanded here because MC/DC
 # consumes isotope tables.  The fractions are the natural abundances used by
-# MC/DC; this conversion is documented as a reproducibility item in README.md.
+# MC/DC.
 carbon_abundances = {"C12": 0.9894, "C13": 0.0106}
 argon_abundances = {"Ar36": 0.003336, "Ar38": 0.000629, "Ar40": 0.996035}
 

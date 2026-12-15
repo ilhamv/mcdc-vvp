@@ -1,7 +1,8 @@
 # SINBAD Validation
 
 This suite compares MC/DC predictions with experimental measurements from the SINBAD radiation shielding benchmarks.
-See the [SINBAD documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/sinbad.html) for benchmark descriptions and experimental data.
+The [SINBAD documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/sinbad.html) lists the included benchmarks, describes the experimental data, and explains the modeling and benchmarking decisions.
+It also discusses recent findings, including discrepancies between MC/DC predictions and measurements.
 
 ## Quick local example
 

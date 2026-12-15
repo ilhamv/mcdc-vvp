@@ -4,8 +4,8 @@
 #
 # Select the SINBAD benchmarks and cases to run.
 # See README.md for launch and processing instructions.
-# Each top-level key names a benchmark directory. Each case key names a
-# subdirectory within that benchmark, such as p1 in fng-tud-sic/p1/.
+# Benchmark and case keys map to cases/<benchmark>/<case>/,
+# for example, cases/fng-tud-sic/p1/.
 #
 # Parameters
 # ----------
