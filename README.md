@@ -23,7 +23,9 @@ On a fresh checkout, copy the launch and user configuration templates before edi
 cp -n configs/templates/*.py configs/
 ```
 
-For [SINBAD validation](validation/sinbad/README.md#import-reference-data), import the reference data once before launching the suite.
+Across VVP, each benchmark that requires licensed reference data provides an `import_reference.py` script.
+Before the first launch in each checkout, run `python import_reference.py --reference /path/to/data` from that benchmark’s directory.
+The imported data stay local and are excluded from Git. See the [SINBAD example](validation/sinbad/README.md#import-reference-data).
 
 For a small fixed-source demonstration, set `configs/launch_config.py` to:
 

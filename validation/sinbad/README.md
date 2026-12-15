@@ -6,10 +6,12 @@ It also discusses recent findings, including discrepancies between MC/DC predict
 
 ## Import reference data
 
-Run each benchmark’s importer once per checkout. For FNG/TUD SiC, run the following command from this suite directory. It covers all four positions for both MC/DC and OpenMC.
+From this suite directory, run each selected benchmark’s importer once per checkout.
+All cases and codes for that benchmark share the imported data.
 
 ```bash
-python cases/fng-tud-sic/import_reference.py --reference /path/to/sinbad
+benchmark=fng-tud-sic  # Example benchmark directory under cases/
+python "cases/$benchmark/import_reference.py" --reference /path/to/sinbad
 ```
 
 Point `--reference` at your unpacked SINBAD collection or the individual package directory.
@@ -28,7 +30,8 @@ fng-tud-sic:
     N_particle: 100_000
 ```
 
-Launch the study locally with one CPU process. For FNG/TUD SiC, the launcher runs MC/DC in each position’s `mcdc/` directory.
+Launch the study locally with one CPU process.
+The launcher runs MC/DC in the case’s `mcdc/` subdirectory when present, or in the case directory otherwise.
 
 ```bash
 python launch.py
@@ -44,7 +47,8 @@ Find the comparison plot in `results/fng-tud-sic/p1/neutron_spectrum.png`.
 
 ## OpenMC comparison run
 
-Run OpenMC separately from the MC/DC workflow. Use OpenMC 0.16.0 with its development files, CMake 3.22 or newer, a C++17 compiler, and `OPENMC_CROSS_SECTIONS` set to your library’s `cross_sections.xml`.
+For cases with an `openmc/` subdirectory, run OpenMC separately from the MC/DC workflow.
+The example below uses OpenMC 0.16.0 with its development files, CMake 3.22 or newer, a C++17 compiler, and `OPENMC_CROSS_SECTIONS` set to your library’s `cross_sections.xml`.
 
 ```bash
 cd cases/fng-tud-sic/p1/openmc
