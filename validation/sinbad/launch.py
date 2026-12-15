@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 # ======================================================================================
-# Bootstrap VVP imports
+# Shared configuration and suite imports
 # ======================================================================================
 
 REPO_DIR = Path(__file__).resolve().parents[2]
@@ -16,22 +16,17 @@ REPO_DIR = Path(__file__).resolve().parents[2]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-
-# ======================================================================================
-# Load shared VVP configs
-# ======================================================================================
-
 from configs.platform_config import PLATFORMS
 from configs.util import (
-    allocation_metadata,
-    existing_output,
-    get_batch_config,
-    get_case_walltime,
-    maestro_resources,
     parse_launch_args,
     resolve_task_resources,
+    get_batch_config,
+    existing_output,
+    get_case_walltime,
+    maestro_resources,
+    allocation_metadata,
 )
-from util import case_directory, load_tasks, output_file
+from util import load_tasks, case_directory, output_file
 
 # ======================================================================================
 # Command-line arguments
@@ -51,13 +46,18 @@ platform = PLATFORMS.get(args.platform)
 platform_name = args.platform or "local"
 
 # ======================================================================================
-# Paths and tasks
+# Paths
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
 task_file = suite_dir / "task.yaml"
 run_case = suite_dir / "run_case.py"
 study_file = suite_dir / "study.yaml"
+
+
+# ======================================================================================
+# Suite tasks and batch settings
+# ======================================================================================
 
 task_config, tasks = load_tasks(task_file)
 for cases in task_config.values():
@@ -129,11 +129,16 @@ if not run_local:
 
 
 # ======================================================================================
-# Write and launch the study
+# Write Maestro study
 # ======================================================================================
 
 with study_file.open("w") as file:
     yaml.dump(study, file, sort_keys=False)
+
+
+# ======================================================================================
+# Launch Maestro
+# ======================================================================================
 
 subprocess.run(["maestro", "run", study_file.name], cwd=suite_dir, check=True)
 

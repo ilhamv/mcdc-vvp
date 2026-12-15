@@ -11,6 +11,11 @@ COLORS = ("#0072B2", "#D55E00", "#009E73", "#8A52A1", "#CC79A7", "#555555")
 LINESTYLES = ("-", "--", ":", "-.", (0, (5, 1, 1, 1)), (0, (1, 1)), (0, (5, 2)))
 
 
+# ======================================================================================
+# Measured performance curves
+# ======================================================================================
+
+
 def grouped_curves(records):
     """Group measured points by platform, method, and allocation."""
     curves = defaultdict(list)
@@ -23,17 +28,40 @@ def grouped_curves(records):
     return dict(sorted(curves.items()))
 
 
-def style_axis(axis):
-    """Keep performance axes readable without obscuring the observations."""
-    axis.spines[["top", "right"]].set_visible(False)
-    axis.grid(axis="y", alpha=0.25)
-    axis.set_axisbelow(True)
-
-
-def finish_figure(figure, path):
-    """Save a figure with its external annotations and release it."""
-    figure.savefig(path, dpi=180, bbox_inches="tight")
-    plt.close(figure)
+def performance_figures(records, comparison, destination):
+    """Show all five metrics and a two-panel per-node performance envelope."""
+    curves = grouped_curves(records)
+    for metric, filename, ylabel in (
+        ("runtime_total", "runtime", "Total runtime [s]"),
+        ("tracking_rate_per_node", "tracking_rate", "Tracking rate [histories/s/node]"),
+        ("precision", "precision", r"Precision [$\%^{-2}$]"),
+        ("precision_rate", "precision_rate", r"Precision rate [$\%^{-2}$/history]"),
+        ("fom_per_node", "fom", r"FOM [$\%^{-2}$/s/node]"),
+    ):
+        figure, axis = plt.subplots(figsize=(8, 5))
+        draw_curves(axis, curves, metric, ylabel, logarithmic=True)
+        axis.set_title(f"{comparison}: {filename.replace('_', ' ')}")
+        axis.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8)
+        finish_figure(figure, destination / f"{filename}.png")
+    figure, axes = plt.subplots(1, 2, figsize=(13, 5.5))
+    for axis, metric, ylabel in zip(
+        axes,
+        ("tracking_rate_per_node", "fom_per_node"),
+        ("Tracking rate [histories/s/node]", r"FOM [$\%^{-2}$/s/node]"),
+    ):
+        draw_curves(axis, curves, metric, ylabel)
+    figure.suptitle(f"{comparison}: Performance envelope", fontsize=16)
+    handles, labels = axes[0].get_legend_handles_labels()
+    figure.legend(
+        handles,
+        labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.02),
+        ncols=min(3, len(labels)),
+        fontsize=9,
+    )
+    figure.tight_layout()
+    finish_figure(figure, destination / "performance_envelope.png")
 
 
 def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
@@ -78,138 +106,9 @@ def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
     style_axis(axis)
 
 
-def performance_figures(records, comparison, destination):
-    """Show all five metrics and a two-panel per-node performance envelope."""
-    curves = grouped_curves(records)
-    for metric, filename, ylabel in (
-        ("runtime_total", "runtime", "Total runtime [s]"),
-        ("tracking_rate_per_node", "tracking_rate", "Tracking rate [histories/s/node]"),
-        ("precision", "precision", r"Precision [$\%^{-2}$]"),
-        ("precision_rate", "precision_rate", r"Precision rate [$\%^{-2}$/history]"),
-        ("fom_per_node", "fom", r"FOM [$\%^{-2}$/s/node]"),
-    ):
-        figure, axis = plt.subplots(figsize=(8, 5))
-        draw_curves(axis, curves, metric, ylabel, logarithmic=True)
-        axis.set_title(f"{comparison}: {filename.replace('_', ' ')}")
-        axis.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8)
-        finish_figure(figure, destination / f"{filename}.png")
-    figure, axes = plt.subplots(1, 2, figsize=(13, 5.5))
-    for axis, metric, ylabel in zip(
-        axes,
-        ("tracking_rate_per_node", "fom_per_node"),
-        ("Tracking rate [histories/s/node]", r"FOM [$\%^{-2}$/s/node]"),
-    ):
-        draw_curves(axis, curves, metric, ylabel)
-    figure.suptitle(f"{comparison}: Performance envelope", fontsize=16)
-    handles, labels = axes[0].get_legend_handles_labels()
-    figure.legend(
-        handles,
-        labels,
-        loc="upper center",
-        bbox_to_anchor=(0.5, -0.02),
-        ncols=min(3, len(labels)),
-        fontsize=9,
-    )
-    figure.tight_layout()
-    finish_figure(figure, destination / "performance_envelope.png")
-
-
-def sample_curve(curve, histories):
-    """Interpolate runtime and precision inside one measured bracket only."""
-    counts = np.array([r["N_history"] for r in curve], dtype=float)
-    if histories < counts[0] or histories > counts[-1]:
-        raise ValueError("Requested summary point requires extrapolation.")
-    index = int(np.searchsorted(counts, histories))
-    if counts[index] == histories:
-        lower = upper = curve[index]
-        fraction = 0.0
-    else:
-        lower, upper = curve[index - 1], curve[index]
-        fraction = (histories - lower["N_history"]) / (
-            upper["N_history"] - lower["N_history"]
-        )
-    runtime = lower["runtime_total"] + fraction * (
-        upper["runtime_total"] - lower["runtime_total"]
-    )
-    # Never bridge an invalid variance estimate by skipping to a farther point.
-    precision = float("nan")
-    if all(np.isfinite(r["precision"]) and r["precision"] > 0 for r in (lower, upper)):
-        precision = lower["precision"] + fraction * (
-            upper["precision"] - lower["precision"]
-        )
-    nodes = lower["N_node"]
-    return {
-        "N_node": nodes,
-        "N_history": histories,
-        "histories_per_node": histories / nodes,
-        "runtime_total": runtime,
-        "precision": precision,
-        "precision_rate": precision / histories,
-        "tracking_rate_per_node": histories / (nodes * runtime),
-        "fom_per_node": precision / (nodes * runtime),
-        "interpolated": lower is not upper,
-        "interpolation": (
-            "linear runtime and precision" if lower is not upper else "none"
-        ),
-        "lower_N_history": lower["N_history"],
-        "upper_N_history": upper["N_history"],
-        "lower_output": lower["output_file"],
-        "upper_output": upper["output_file"],
-        "reference_file": lower["reference_file"],
-    }
-
-
-def summary_points(curves, factor, steps):
-    """Choose shared workloads for both wings, stopping before extrapolation."""
-    groups = sorted({key[:2] for key in curves})
-    maximum_nodes = {
-        group: max(key[2] for key in curves if key[:2] == group) for group in groups
-    }
-    h_max = min(curve[-1]["histories_per_node"] for curve in curves.values())
-    h_min = max(curve[0]["histories_per_node"] for curve in curves.values())
-    if h_min > h_max:
-        return (
-            [],
-            "No common histories-per-node range; collect overlap data or select compatible studies.",
-        )
-    right_min = max(
-        curves[(*group, nodes)][0]["histories_per_node"]
-        for group, nodes in maximum_nodes.items()
-    )
-    workloads = []
-    for step in range(1, steps + 1):
-        target = h_max / factor**step
-        if target < right_min:
-            break
-        workloads.append(target)
-    rows = []
-    for platform, method in groups:
-        max_nodes = maximum_nodes[(platform, method)]
-        selections = [
-            (key[2], h_max, "weak", str(key[2]))
-            for key in curves
-            if key[:2] == (platform, method) and key[2] < max_nodes
-        ]
-        selections.append((max_nodes, h_max, "main", "M"))
-        selections.extend(
-            (max_nodes, h, "workload", f"r{i}") for i, h in enumerate(workloads, 1)
-        )
-        for nodes, h, role, label in selections:
-            rows.append(
-                {
-                    "platform": platform,
-                    "method": method,
-                    "role": role,
-                    "label": label,
-                    "h_max": h_max,
-                    "workload_fraction": h / h_max,
-                    **sample_curve(curves[(platform, method, nodes)], h * nodes),
-                }
-            )
-    note = f"Common maximum: {h_max:,.6g} histories/node; rightward workload reduction: ×{factor:g}."
-    if len(workloads) < steps:
-        note += f" Right wing limited to {len(workloads)} supported steps (no extrapolation)."
-    return rows, note
+# ======================================================================================
+# Scaling at matched workloads
+# ======================================================================================
 
 
 def scaling_summary(records, comparison, destination, factor, steps):
@@ -310,3 +209,119 @@ def scaling_summary(records, comparison, destination, factor, steps):
     figure.subplots_adjust(top=0.83, bottom=0.29, wspace=0.27)
     finish_figure(figure, destination / "scaling_summary.png")
     return rows
+
+
+def summary_points(curves, factor, steps):
+    """Choose shared workloads for both wings, stopping before extrapolation."""
+    groups = sorted({key[:2] for key in curves})
+    maximum_nodes = {
+        group: max(key[2] for key in curves if key[:2] == group) for group in groups
+    }
+    h_max = min(curve[-1]["histories_per_node"] for curve in curves.values())
+    h_min = max(curve[0]["histories_per_node"] for curve in curves.values())
+    if h_min > h_max:
+        return (
+            [],
+            "No common histories-per-node range; collect overlap data or select compatible studies.",
+        )
+    right_min = max(
+        curves[(*group, nodes)][0]["histories_per_node"]
+        for group, nodes in maximum_nodes.items()
+    )
+    workloads = []
+    for step in range(1, steps + 1):
+        target = h_max / factor**step
+        if target < right_min:
+            break
+        workloads.append(target)
+    rows = []
+    for platform, method in groups:
+        max_nodes = maximum_nodes[(platform, method)]
+        selections = [
+            (key[2], h_max, "weak", str(key[2]))
+            for key in curves
+            if key[:2] == (platform, method) and key[2] < max_nodes
+        ]
+        selections.append((max_nodes, h_max, "main", "M"))
+        selections.extend(
+            (max_nodes, h, "workload", f"r{i}") for i, h in enumerate(workloads, 1)
+        )
+        for nodes, h, role, label in selections:
+            rows.append(
+                {
+                    "platform": platform,
+                    "method": method,
+                    "role": role,
+                    "label": label,
+                    "h_max": h_max,
+                    "workload_fraction": h / h_max,
+                    **sample_curve(curves[(platform, method, nodes)], h * nodes),
+                }
+            )
+    note = f"Common maximum: {h_max:,.6g} histories/node; rightward workload reduction: ×{factor:g}."
+    if len(workloads) < steps:
+        note += f" Right wing limited to {len(workloads)} supported steps (no extrapolation)."
+    return rows, note
+
+
+def sample_curve(curve, histories):
+    """Interpolate runtime and precision inside one measured bracket only."""
+    counts = np.array([r["N_history"] for r in curve], dtype=float)
+    if histories < counts[0] or histories > counts[-1]:
+        raise ValueError("Requested summary point requires extrapolation.")
+    index = int(np.searchsorted(counts, histories))
+    if counts[index] == histories:
+        lower = upper = curve[index]
+        fraction = 0.0
+    else:
+        lower, upper = curve[index - 1], curve[index]
+        fraction = (histories - lower["N_history"]) / (
+            upper["N_history"] - lower["N_history"]
+        )
+    runtime = lower["runtime_total"] + fraction * (
+        upper["runtime_total"] - lower["runtime_total"]
+    )
+    # Never bridge an invalid variance estimate by skipping to a farther point.
+    precision = float("nan")
+    if all(np.isfinite(r["precision"]) and r["precision"] > 0 for r in (lower, upper)):
+        precision = lower["precision"] + fraction * (
+            upper["precision"] - lower["precision"]
+        )
+    nodes = lower["N_node"]
+    return {
+        "N_node": nodes,
+        "N_history": histories,
+        "histories_per_node": histories / nodes,
+        "runtime_total": runtime,
+        "precision": precision,
+        "precision_rate": precision / histories,
+        "tracking_rate_per_node": histories / (nodes * runtime),
+        "fom_per_node": precision / (nodes * runtime),
+        "interpolated": lower is not upper,
+        "interpolation": (
+            "linear runtime and precision" if lower is not upper else "none"
+        ),
+        "lower_N_history": lower["N_history"],
+        "upper_N_history": upper["N_history"],
+        "lower_output": lower["output_file"],
+        "upper_output": upper["output_file"],
+        "reference_file": lower["reference_file"],
+    }
+
+
+# ======================================================================================
+# Shared figure formatting and export
+# ======================================================================================
+
+
+def style_axis(axis):
+    """Keep performance axes readable without obscuring the observations."""
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.grid(axis="y", alpha=0.25)
+    axis.set_axisbelow(True)
+
+
+def finish_figure(figure, path):
+    """Save a figure with its external annotations and release it."""
+    figure.savefig(path, dpi=180, bbox_inches="tight")
+    plt.close(figure)

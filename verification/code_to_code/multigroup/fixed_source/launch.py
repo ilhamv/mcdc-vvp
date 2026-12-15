@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 # ======================================================================================
-# Bootstrap VVP imports
+# Shared configuration and suite imports
 # ======================================================================================
 
 REPO_DIR = Path(__file__).resolve().parents[4]
@@ -17,19 +17,14 @@ REPO_DIR = Path(__file__).resolve().parents[4]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-
-# ======================================================================================
-# Load shared VVP configs
-# ======================================================================================
-
 from configs.platform_config import PLATFORMS
 from configs.util import (
-    allocation_metadata,
+    parse_launch_args,
+    resolve_task_resources,
     get_batch_config,
     get_case_walltime,
     maestro_resources,
-    parse_launch_args,
-    resolve_task_resources,
+    allocation_metadata,
 )
 from verification.util import case_outputs_complete
 from util import particle_counts
@@ -68,7 +63,7 @@ study_file = suite_dir / "study.yaml"
 
 
 # ======================================================================================
-# Tasks and platform settings
+# Suite tasks and batch settings
 # ======================================================================================
 
 with (suite_dir / "task.yaml").open() as stream:

@@ -13,13 +13,17 @@ if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
 from util import (
-    case_directory,
-    output_directory,
-    output_name,
     performance_task,
+    case_directory,
+    output_name,
+    output_directory,
     task_output_complete,
 )
-from configs.util import mcdc_flags, parse_launch_args
+from configs.util import parse_launch_args, mcdc_flags
+
+# ======================================================================================
+# Command-line arguments
+# ======================================================================================
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--name", required=True)
@@ -29,6 +33,11 @@ parser.add_argument("--N_particle_base", type=int, required=True)
 parser.add_argument("--launcher", default="")
 args, _ = parse_launch_args(parser)
 platform_name = args.platform or "local"
+
+
+# ======================================================================================
+# Task and output paths
+# ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
 task = performance_task(
@@ -50,6 +59,11 @@ if task_output_complete(suite_dir, task, args.target):
     print(f"Skip complete task: {task['name']}")
     raise SystemExit(0)
 
+
+# ======================================================================================
+# Working directory and compilation cache
+# ======================================================================================
+
 # Keep each launch's caches separate, including retries of the same matrix point.
 # Use the shared suite filesystem so every MPI rank can load rank zero's artifacts.
 output_dir.mkdir(parents=True, exist_ok=True)
@@ -58,6 +72,11 @@ workspaces_dir.mkdir(parents=True, exist_ok=True)
 work_dir = Path(tempfile.mkdtemp(prefix=f"{task['name']}_", dir=workspaces_dir))
 env = os.environ.copy()
 env["NUMBA_CACHE_DIR"] = str(work_dir / "__numba_cache__")
+
+
+# ======================================================================================
+# Run the scaling task
+# ======================================================================================
 
 launcher = [] if args.platform is None else shlex.split(args.launcher)
 command = [

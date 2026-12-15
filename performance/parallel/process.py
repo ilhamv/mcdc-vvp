@@ -14,9 +14,94 @@ matplotlib.use("Agg")
 import numpy as np
 import yaml
 
-from util import output_directory, output_name, performance_tasks, tally_score_paths
+from util import performance_tasks, output_directory, output_name, tally_score_paths
 from performance.metrics import maximum_relative_variance
 from plotting import grouped_curves, performance_figures, scaling_summary
+
+# ======================================================================================
+# Process parallel studies
+# ======================================================================================
+
+
+def main():
+    """Process selected studies into detailed curves and a common-workload summary."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "maestro_runs", nargs="*", help="Saved studies; default: latest per platform."
+    )
+    parser.add_argument(
+        "--workload_factor",
+        type=float,
+        default=4.0,
+        help="Right-wing reduction factor (default: 4).",
+    )
+    parser.add_argument(
+        "--workload_steps",
+        type=int,
+        default=4,
+        help="Maximum number of right-wing bars (default: 4).",
+    )
+    args = parser.parse_args()
+    if not math.isfinite(args.workload_factor) or args.workload_factor <= 1:
+        parser.error("--workload_factor must be finite and greater than one.")
+    if args.workload_steps < 0:
+        parser.error("--workload_steps must be nonnegative.")
+
+    # Collect the selected studies by comparison.
+    suite_dir = Path(__file__).resolve().parent
+    studies = saved_studies(suite_dir, args.maestro_runs)
+    records = collect_records(suite_dir, studies)
+    groups = defaultdict(list)
+    for record in records:
+        comparison = record["comparison"]
+        if (
+            not isinstance(comparison, str)
+            or Path(comparison).name != comparison
+            or comparison in (".", "..")
+        ):
+            raise ValueError(
+                f"Comparison must be a simple directory name: {comparison!r}."
+            )
+        groups[comparison].append(record)
+
+    # Validate all tallies before replacing any processed results.
+    for group in groups.values():
+        add_precision(suite_dir, group)
+        grouped_curves(group)
+
+    # Save the launch and task settings for each study.
+    results_dir = suite_dir / "results"
+    if results_dir.is_dir():
+        shutil.rmtree(results_dir)
+    results_dir.mkdir()
+    for index, (study, launch, tasks) in enumerate(studies):
+        destination = results_dir / "studies" / f"{index:03d}_{study.name}"
+        destination.mkdir(parents=True)
+        for filename in ("launch_config.yaml", "task.yaml"):
+            shutil.copy2(study / filename, destination / filename)
+
+    # Export measurements and matched-workload summaries.
+    for comparison, group in sorted(groups.items()):
+        group.sort(
+            key=lambda r: (r["platform"], r["method"], r["N_node"], r["N_history"])
+        )
+        destination = results_dir / comparison
+        destination.mkdir()
+        write_records(destination / "records.csv", group)
+        performance_figures(group, comparison, destination)
+        summary = scaling_summary(
+            group, comparison, destination, args.workload_factor, args.workload_steps
+        )
+        if summary:
+            write_records(destination / "scaling_summary.csv", summary)
+    print(
+        f"Processed {len(records)} tasks from {len(studies)} studies into {results_dir}"
+    )
+
+
+# ======================================================================================
+# Study selection and measurements
+# ======================================================================================
 
 
 def saved_studies(suite_dir, requested):
@@ -79,6 +164,8 @@ def collect_records(suite_dir, studies):
                     f"Selected studies overlap at {output_file}; select only one."
                 )
             seen.add(output_file)
+
+            # Read the recorded workload and runtime breakdown.
             with h5py.File(output_file, "r") as output:
                 tally_score_paths(output)
                 performance = output["performance"]
@@ -111,6 +198,8 @@ def collect_records(suite_dir, studies):
                 raise ValueError(f"Invalid total runtime in {output_file}.")
             if record["N_history"] <= 0 or record["N_batch"] <= 0:
                 raise ValueError(f"Invalid history or batch count in {output_file}.")
+
+            # Check the allocation before computing tracking rates.
             ranks_per_node = launch.get(
                 "ranks_per_node", launch.get("cpu_cores_per_node")
             )
@@ -127,6 +216,11 @@ def collect_records(suite_dir, studies):
     if not records:
         raise RuntimeError("No completed performance tasks were found.")
     return records
+
+
+# ======================================================================================
+# Precision and figure of merit
+# ======================================================================================
 
 
 def add_precision(suite_dir, records):
@@ -176,81 +270,17 @@ def add_precision(suite_dir, records):
             print(f"Omit invalid precision metrics: {record['output_file']}")
 
 
+# ======================================================================================
+# CSV output
+# ======================================================================================
+
+
 def write_records(path, records):
     """Export measured or interpolated records with their provenance."""
     with path.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(records[0]))
         writer.writeheader()
         writer.writerows(records)
-
-
-def main():
-    """Process selected studies into detailed curves and a common-workload summary."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "maestro_runs", nargs="*", help="Saved studies; default: latest per platform."
-    )
-    parser.add_argument(
-        "--workload_factor",
-        type=float,
-        default=4.0,
-        help="Right-wing reduction factor (default: 4).",
-    )
-    parser.add_argument(
-        "--workload_steps",
-        type=int,
-        default=4,
-        help="Maximum number of right-wing bars (default: 4).",
-    )
-    args = parser.parse_args()
-    if not math.isfinite(args.workload_factor) or args.workload_factor <= 1:
-        parser.error("--workload_factor must be finite and greater than one.")
-    if args.workload_steps < 0:
-        parser.error("--workload_steps must be nonnegative.")
-    suite_dir = Path(__file__).resolve().parent
-    studies = saved_studies(suite_dir, args.maestro_runs)
-    records = collect_records(suite_dir, studies)
-    groups = defaultdict(list)
-    for record in records:
-        comparison = record["comparison"]
-        if (
-            not isinstance(comparison, str)
-            or Path(comparison).name != comparison
-            or comparison in (".", "..")
-        ):
-            raise ValueError(
-                f"Comparison must be a simple directory name: {comparison!r}."
-            )
-        groups[comparison].append(record)
-    # Validate all tallies before replacing any processed results.
-    for group in groups.values():
-        add_precision(suite_dir, group)
-        grouped_curves(group)
-    results_dir = suite_dir / "results"
-    if results_dir.is_dir():
-        shutil.rmtree(results_dir)
-    results_dir.mkdir()
-    for index, (study, launch, tasks) in enumerate(studies):
-        destination = results_dir / "studies" / f"{index:03d}_{study.name}"
-        destination.mkdir(parents=True)
-        for filename in ("launch_config.yaml", "task.yaml"):
-            shutil.copy2(study / filename, destination / filename)
-    for comparison, group in sorted(groups.items()):
-        group.sort(
-            key=lambda r: (r["platform"], r["method"], r["N_node"], r["N_history"])
-        )
-        destination = results_dir / comparison
-        destination.mkdir()
-        write_records(destination / "records.csv", group)
-        performance_figures(group, comparison, destination)
-        summary = scaling_summary(
-            group, comparison, destination, args.workload_factor, args.workload_steps
-        )
-        if summary:
-            write_records(destination / "scaling_summary.csv", summary)
-    print(
-        f"Processed {len(records)} tasks from {len(studies)} studies into {results_dir}"
-    )
 
 
 if __name__ == "__main__":

@@ -1,10 +1,19 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+# ======================================================================================
+# Relative error
+# ======================================================================================
+
 
 def relative_error(value, reference):
     """Return the relative Euclidean error against a reference array."""
     return np.linalg.norm(value - reference) / np.linalg.norm(reference)
+
+
+# ======================================================================================
+# Convergence and multiplication factor plots
+# ======================================================================================
 
 
 def plot_convergence(name, active_cycles, error):

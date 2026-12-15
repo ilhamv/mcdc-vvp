@@ -15,6 +15,11 @@ parser = argparse.ArgumentParser(description="Launch enabled MC/DC VVP suites.")
 args, _ = parse_launch_args(parser)
 run_local = args.platform is None
 
+
+# ======================================================================================
+# Select suites
+# ======================================================================================
+
 from configs.launch_config import SUITES
 
 if not SUITES:

@@ -8,24 +8,20 @@ from pathlib import Path
 import yaml
 
 # ======================================================================================
-# Bootstrap VVP imports
+# Shared configuration and suite imports
 # ======================================================================================
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-# ======================================================================================
-# Load shared VVP configs
-# ======================================================================================
-
 from configs.platform_config import PLATFORMS
 from configs.util import (
+    resolve_task_resources,
     get_batch_config,
     get_case_walltime,
-    resolve_task_resources,
 )
-from util import case_outputs_complete, task_modes
+from util import task_modes, case_outputs_complete
 
 # ======================================================================================
 # Command-line arguments
@@ -50,12 +46,18 @@ platform_name = args.platform or "local"
 
 
 # ======================================================================================
-# Paths and platform settings
+# Paths
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
 run_case = suite_dir / "run_case.py"
 study_file = suite_dir / f"study_{platform_name}.yaml"
+
+
+# ======================================================================================
+# Suite tasks and batch settings
+# ======================================================================================
+
 with (suite_dir / "task.yaml").open() as stream:
     tasks = yaml.safe_load(stream)
 if not tasks:

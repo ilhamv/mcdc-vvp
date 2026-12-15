@@ -10,10 +10,10 @@ import yaml
 
 from util import (
     MODES,
-    output_complete,
     output_directory,
-    output_name,
     task_particle_counts,
+    output_name,
+    output_complete,
 )
 
 from configs.platform_config import PLATFORMS

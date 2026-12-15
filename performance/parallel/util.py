@@ -17,20 +17,9 @@ NODE_COUNTS = (1, 2, 4, 8, 16, 32, 64, 128)
 WORKLOAD_MULTIPLIERS = (1, 2, 4, 8, 16)
 
 
-def performance_task(case_name, N_particle_base, N_node, multiplier, platform="dane"):
-    """Create one task dictionary for a performance matrix point."""
-    if platform == "local":
-        N_node = 1
-    return {
-        "case": case_name,
-        "platform": platform,
-        "N_particle_base": N_particle_base,
-        "N_node": N_node,
-        "workload_multiplier": multiplier,
-        "N_particle": N_particle_base * N_node * multiplier,
-        "total_multiplier": N_node * multiplier,
-        "name": f"{case_name.replace('-', '_')}_{platform}_n{N_node:03d}_m{multiplier:02d}",
-    }
+# ======================================================================================
+# Scaling study and individual tasks
+# ======================================================================================
 
 
 def performance_tasks(config, N_node_max=128, platform="dane"):
@@ -65,19 +54,25 @@ def performance_tasks(config, N_node_max=128, platform="dane"):
     return tasks
 
 
-def case_directory(suite_directory, task):
-    """Return the case directory shared by all its matrix points."""
-    return Path(suite_directory) / "cases" / task["case"]
+def performance_task(case_name, N_particle_base, N_node, multiplier, platform="dane"):
+    """Create one task dictionary for a performance matrix point."""
+    if platform == "local":
+        N_node = 1
+    return {
+        "case": case_name,
+        "platform": platform,
+        "N_particle_base": N_particle_base,
+        "N_node": N_node,
+        "workload_multiplier": multiplier,
+        "N_particle": N_particle_base * N_node * multiplier,
+        "total_multiplier": N_node * multiplier,
+        "name": f"{case_name.replace('-', '_')}_{platform}_n{N_node:03d}_m{multiplier:02d}",
+    }
 
 
-def output_name(task):
-    """Return the unique case-local output name for one matrix point."""
-    return f"output_{task['platform']}_n{task['N_node']:03d}_m{task['workload_multiplier']:02d}"
-
-
-def output_directory(suite_directory, task):
-    """Keep each platform's results separate from inputs and other platforms."""
-    return case_directory(suite_directory, task) / "outputs" / task["platform"]
+# ======================================================================================
+# Completed task outputs
+# ======================================================================================
 
 
 def task_output_complete(suite_directory, task, target="cpu"):
@@ -102,3 +97,23 @@ def task_output_complete(suite_directory, task, target="cpu"):
                 f"Existing output uses different launch settings: {path}. Move it aside before relaunching."
             )
     return True
+
+
+# ======================================================================================
+# Case and output paths
+# ======================================================================================
+
+
+def case_directory(suite_directory, task):
+    """Return the case directory shared by all its matrix points."""
+    return Path(suite_directory) / "cases" / task["case"]
+
+
+def output_directory(suite_directory, task):
+    """Keep each platform's results separate from inputs and other platforms."""
+    return case_directory(suite_directory, task) / "outputs" / task["platform"]
+
+
+def output_name(task):
+    """Return the unique case-local output name for one matrix point."""
+    return f"output_{task['platform']}_n{task['N_node']:03d}_m{task['workload_multiplier']:02d}"

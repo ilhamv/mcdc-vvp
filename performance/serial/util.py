@@ -15,6 +15,11 @@ from performance.metrics import output_complete, tally_score_paths
 MODES = ("numba", "python")
 
 
+# ======================================================================================
+# Execution modes and particle counts
+# ======================================================================================
+
+
 def task_modes(task):
     """Return the execution modes enabled for a serial-performance case."""
     modes = tuple(mode for mode in MODES if mode in task)
@@ -31,14 +36,9 @@ def task_particle_counts(task, mode):
     )
 
 
-def output_name(mode, N_particle):
-    """Return the case-local output name for one mode and particle count."""
-    return f"output_{mode}_{int(N_particle)}"
-
-
-def output_directory(case_dir, platform):
-    """Keep each platform's outputs separate within a case."""
-    return Path(case_dir) / "outputs" / platform
+# ======================================================================================
+# Completed case outputs
+# ======================================================================================
 
 
 def case_outputs_complete(case_dir, task, mode, platform):
@@ -48,3 +48,18 @@ def case_outputs_complete(case_dir, task, mode, platform):
         output_complete(output_dir / f"{output_name(mode, count)}.h5")
         for count in task_particle_counts(task, mode)
     )
+
+
+# ======================================================================================
+# Output paths
+# ======================================================================================
+
+
+def output_directory(case_dir, platform):
+    """Keep each platform's outputs separate within a case."""
+    return Path(case_dir) / "outputs" / platform
+
+
+def output_name(mode, N_particle):
+    """Return the case-local output name for one mode and particle count."""
+    return f"output_{mode}_{int(N_particle)}"

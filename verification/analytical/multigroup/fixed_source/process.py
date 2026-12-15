@@ -23,26 +23,7 @@ args = parser.parse_args()
 
 
 # ======================================================================================
-# Helper functions
-# ======================================================================================
-
-
-def clear_case_figures(case_dir):
-    """Remove figures left by an earlier processing run."""
-    for pattern in ("*.png", "*.gif"):
-        for figure in case_dir.glob(pattern):
-            figure.unlink()
-
-
-def collect_case_figures(case_dir, destination, case_name):
-    """Move generated case figures into a named suite results directory."""
-    for pattern in ("*.png", "*.gif"):
-        for figure in case_dir.glob(pattern):
-            figure.replace(destination / f"{case_name}_{figure.name}")
-
-
-# ======================================================================================
-# Paths
+# Select the Maestro run
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
@@ -74,7 +55,7 @@ if not task_file.is_file():
 
 
 # ======================================================================================
-# Load configuration and tasks
+# Load the saved configuration and prepare results
 # ======================================================================================
 
 with launch_config_file.open("r") as f:
@@ -100,7 +81,26 @@ shutil.copy2(task_file, results_dir / "task.yaml")
 
 
 # ======================================================================================
-# Process cases
+# Case figure cleanup and collection
+# ======================================================================================
+
+
+def clear_case_figures(case_dir):
+    """Remove figures left by an earlier processing run."""
+    for pattern in ("*.png", "*.gif"):
+        for figure in case_dir.glob(pattern):
+            figure.unlink()
+
+
+def collect_case_figures(case_dir, destination, case_name):
+    """Move generated case figures into a named suite results directory."""
+    for pattern in ("*.png", "*.gif"):
+        for figure in case_dir.glob(pattern):
+            figure.replace(destination / f"{case_name}_{figure.name}")
+
+
+# ======================================================================================
+# Process cases and collect their figures
 # ======================================================================================
 
 for case_name in tasks:

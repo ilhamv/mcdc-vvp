@@ -35,7 +35,7 @@ args = parser.parse_args()
 
 
 # ======================================================================================
-# Paths and task definition
+# Paths
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
@@ -44,6 +44,11 @@ task_file = suite_dir / args.task_file
 
 if not case_dir.is_dir():
     raise FileNotFoundError(f"Case directory not found: {case_dir}")
+
+
+# ======================================================================================
+# Load task definition
+# ======================================================================================
 
 with task_file.open("r") as f:
     tasks = yaml.safe_load(f)

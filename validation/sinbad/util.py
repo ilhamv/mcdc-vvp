@@ -15,6 +15,11 @@ RUNNABLE_CASES = {
 }
 
 
+# ======================================================================================
+# Configured cases and simulation outputs
+# ======================================================================================
+
+
 def load_tasks(task_file):
     """Read the configured benchmarks and list their runnable cases."""
     with Path(task_file).open() as stream:
@@ -39,6 +44,11 @@ def case_directory(suite_dir, benchmark, case):
 def output_file(case_dir, N_particle):
     """Return the expected output path for one configured case."""
     return Path(case_dir) / f"output_{N_particle}.h5"
+
+
+# ======================================================================================
+# SINBAD data and plotting arguments
+# ======================================================================================
 
 
 def resolve_sinbad_inputs(sinbad_root, benchmark):

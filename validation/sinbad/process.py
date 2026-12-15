@@ -9,11 +9,11 @@ from pathlib import Path
 import yaml
 
 from util import (
-    case_directory,
     load_tasks,
+    case_directory,
     output_file,
-    plot_arguments,
     resolve_sinbad_inputs,
+    plot_arguments,
 )
 
 # ======================================================================================
@@ -35,7 +35,7 @@ args = parser.parse_args()
 
 
 # ======================================================================================
-# Paths
+# Select the Maestro run
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
@@ -63,7 +63,7 @@ if not task_file.is_file():
 
 
 # ======================================================================================
-# Load configuration and prepare results
+# Load the saved configuration and prepare results
 # ======================================================================================
 
 with launch_config_file.open("r") as file:
@@ -81,7 +81,7 @@ shutil.copy2(task_file, results_dir / "task.yaml")
 
 
 # ======================================================================================
-# Process cases
+# Process cases and collect their figures
 # ======================================================================================
 
 for benchmark, case, task in tasks:

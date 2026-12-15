@@ -25,26 +25,7 @@ args = parser.parse_args()
 
 
 # ======================================================================================
-# Helper functions
-# ======================================================================================
-
-
-def clear_case_figures(case_dir):
-    """Remove figures left by an earlier processing run."""
-    for pattern in ("*.png", "*.gif"):
-        for figure in case_dir.glob(pattern):
-            figure.unlink()
-
-
-def collect_case_figures(case_dir, destination, case_name):
-    """Move generated case figures into a named suite results directory."""
-    for pattern in ("*.png", "*.gif"):
-        for figure in case_dir.glob(pattern):
-            figure.replace(destination / f"{case_name}_{figure.name}")
-
-
-# ======================================================================================
-# Resolve the launch and load its configuration
+# Select the Maestro run
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
@@ -69,6 +50,11 @@ if not launch_config_file.is_file():
 if not task_file.is_file():
     raise FileNotFoundError(f"Task config not found: {task_file}")
 
+
+# ======================================================================================
+# Load the saved configuration and prepare results
+# ======================================================================================
+
 with launch_config_file.open("r") as f:
     launch_config = yaml.safe_load(f)
 
@@ -89,6 +75,25 @@ comparison_dir.mkdir(parents=True, exist_ok=True)
 # Keep the effective launch and task definitions beside the processed figures.
 shutil.copy2(launch_config_file, results_dir / "launch_config.yaml")
 shutil.copy2(task_file, results_dir / "task.yaml")
+
+
+# ======================================================================================
+# Case figure cleanup and collection
+# ======================================================================================
+
+
+def clear_case_figures(case_dir):
+    """Remove figures left by an earlier processing run."""
+    for pattern in ("*.png", "*.gif"):
+        for figure in case_dir.glob(pattern):
+            figure.unlink()
+
+
+def collect_case_figures(case_dir, destination, case_name):
+    """Move generated case figures into a named suite results directory."""
+    for pattern in ("*.png", "*.gif"):
+        for figure in case_dir.glob(pattern):
+            figure.replace(destination / f"{case_name}_{figure.name}")
 
 
 # ======================================================================================

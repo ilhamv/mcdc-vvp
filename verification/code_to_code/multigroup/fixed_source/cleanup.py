@@ -4,7 +4,6 @@ import shutil
 from pathlib import Path
 
 suite_dir = Path(__file__).resolve().parent
-
 cases_dir = suite_dir / "cases"
 
 # Remove simulation outputs and any figures left by interrupted processing.

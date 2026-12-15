@@ -5,6 +5,10 @@ import math
 from configs.constant import TARGETS
 from configs.platform_config import PLATFORMS
 
+# ======================================================================================
+# Launch arguments
+# ======================================================================================
+
 
 def parse_launch_args(parser):
     """Parse the suite options and resolve the requested hardware before submission."""

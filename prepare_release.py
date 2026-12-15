@@ -2,7 +2,7 @@
 
 import shutil
 
-from configs.constant import RELEASE_DIR, RESULTS_DIR
+from configs.constant import RESULTS_DIR, RELEASE_DIR
 
 # ======================================================================================
 # Discover result figures

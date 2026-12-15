@@ -35,12 +35,17 @@ args = parser.parse_args()
 
 
 # ======================================================================================
-# Paths and task definition
+# Paths
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
 task_file = suite_dir / args.task_file
 case_dir = case_directory(suite_dir, args.benchmark, args.case)
+
+
+# ======================================================================================
+# Load task definition
+# ======================================================================================
 
 configured, _ = load_tasks(task_file)
 if args.benchmark not in configured or args.case not in configured[args.benchmark]:
@@ -52,6 +57,12 @@ if not (case_dir / "input.py").is_file():
 
 task = configured[args.benchmark][args.case]
 N_particle = task["N_particle"]
+
+
+# ======================================================================================
+# Check for an existing output
+# ======================================================================================
+
 output = f"output_{N_particle}"
 expected_output = output_file(case_dir, N_particle)
 

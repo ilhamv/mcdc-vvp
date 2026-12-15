@@ -3,32 +3,9 @@
 import h5py
 import numpy as np
 
-
-def tally_score_paths(output):
-    """Return tally-score groups with matching mean and standard-deviation datasets."""
-    paths = []
-    if "tallies" in output:
-        for tally_name, tally in output["tallies"].items():
-            for score_name, score in tally.items():
-                if not isinstance(score, h5py.Group):
-                    continue
-                if "mean" not in score and "sdev" not in score:
-                    continue
-                if (
-                    "mean" not in score
-                    or "sdev" not in score
-                    or score["mean"].shape != score["sdev"].shape
-                ):
-                    raise ValueError(
-                        f"Incomplete tally score: {score.name} in {output.filename}"
-                    )
-                paths.append(f"tallies/{tally_name}/{score_name}")
-    if not paths:
-        raise ValueError(
-            f"Missing full tally results in {output.filename}; move the old output "
-            "aside and rerun without --no-tally_output."
-        )
-    return sorted(paths)
+# ======================================================================================
+# Completed simulation outputs
+# ======================================================================================
 
 
 def output_complete(output_file):
@@ -38,6 +15,11 @@ def output_complete(output_file):
     with h5py.File(output_file, "r") as output:
         tally_score_paths(output)
     return True
+
+
+# ======================================================================================
+# Precision relative to a reference
+# ======================================================================================
 
 
 def maximum_relative_variance(output_file, reference_file):
@@ -50,6 +32,8 @@ def maximum_relative_variance(output_file, reference_file):
         paths = tally_score_paths(reference)
         if tally_score_paths(output) != paths:
             raise ValueError(f"Tally scores do not match the reference: {output_file}")
+
+        # Compare only tallies defined on the same grid.
         for tally_name in reference["tallies"]:
             reference_grid = reference[f"tallies/{tally_name}"].get("grid")
             output_grid = output[f"tallies/{tally_name}"].get("grid")
@@ -65,6 +49,8 @@ def maximum_relative_variance(output_file, reference_file):
                     raise ValueError(
                         f"Tally grids do not match the reference: {output_file}"
                     )
+
+        # Accumulate the maximum over nonzero reference bins.
         for path in paths:
             mean = reference[f"{path}/mean"]
             sdev = output[f"{path}/sdev"]
@@ -102,3 +88,35 @@ def maximum_relative_variance(output_file, reference_file):
                 maximum = max(maximum, float(np.max(relative_variance)))
                 nonzero_bins += count
     return (maximum if nonzero_bins else float("nan")), nonzero_bins
+
+
+# ======================================================================================
+# Shared tally checks
+# ======================================================================================
+
+
+def tally_score_paths(output):
+    """Return tally-score groups with matching mean and standard-deviation datasets."""
+    paths = []
+    if "tallies" in output:
+        for tally_name, tally in output["tallies"].items():
+            for score_name, score in tally.items():
+                if not isinstance(score, h5py.Group):
+                    continue
+                if "mean" not in score and "sdev" not in score:
+                    continue
+                if (
+                    "mean" not in score
+                    or "sdev" not in score
+                    or score["mean"].shape != score["sdev"].shape
+                ):
+                    raise ValueError(
+                        f"Incomplete tally score: {score.name} in {output.filename}"
+                    )
+                paths.append(f"tallies/{tally_name}/{score_name}")
+    if not paths:
+        raise ValueError(
+            f"Missing full tally results in {output.filename}; move the old output "
+            "aside and rerun without --no-tally_output."
+        )
+    return sorted(paths)

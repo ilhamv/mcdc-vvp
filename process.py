@@ -6,10 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from configs.constant import ALL_SUITES, REPO_DIR, RESULTS_DIR
+from configs.constant import RESULTS_DIR, ALL_SUITES, REPO_DIR
 
 # ======================================================================================
-# Set up results
+# Command-line arguments
 # ======================================================================================
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -18,12 +18,11 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-
-
 # ======================================================================================
 # Process registered suites and collect their results
 # ======================================================================================
+
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 for suite in ALL_SUITES:
     suite_dir = REPO_DIR / suite

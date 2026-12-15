@@ -9,30 +9,26 @@ from pathlib import Path
 import yaml
 
 # ======================================================================================
-# Bootstrap VVP imports
+# Shared configuration and suite imports
 # ======================================================================================
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 if str(REPO_DIR) not in sys.path:
     sys.path.insert(0, str(REPO_DIR))
 
-# ======================================================================================
-# Load shared VVP configs
-# ======================================================================================
-
 from configs.platform_config import PLATFORMS
 from configs.util import (
+    parse_launch_args,
+    resolve_task_resources,
     get_batch_config,
     get_case_walltime,
     maestro_resources,
-    parse_launch_args,
-    resolve_task_resources,
 )
 from util import (
     NODE_COUNTS,
+    performance_tasks,
     case_directory,
     task_output_complete,
-    performance_tasks,
 )
 
 # ======================================================================================
@@ -67,12 +63,18 @@ platform_name = args.platform or "local"
 
 
 # ======================================================================================
-# Paths and platform settings
+# Paths
 # ======================================================================================
 
 suite_dir = Path(__file__).resolve().parent
 run_case = suite_dir / "run_case.py"
 study_file = suite_dir / f"study_{platform_name}.yaml"
+
+
+# ======================================================================================
+# Suite tasks and batch settings
+# ======================================================================================
+
 with (suite_dir / "task.yaml").open() as stream:
     task_config = yaml.safe_load(stream)
 if not task_config:
@@ -86,7 +88,7 @@ if not run_local:
     batch = get_batch_config(args.platform, dry_run=args.dry_run)
 
 # ======================================================================================
-# Load tasks
+# Expand the scaling study
 # ======================================================================================
 
 args.N_node_max = max(settings["N_node"] for settings in task_config.values())
@@ -161,7 +163,7 @@ with study_file.open("w") as stream:
     yaml.dump(study, stream, sort_keys=False)
 
 # ======================================================================================
-# Summary
+# Study summary and dry run
 # ======================================================================================
 
 print(f"Platform : {platform_name}")
