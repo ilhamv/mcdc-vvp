@@ -20,6 +20,7 @@ Each importer writes a Git-ignored `reference.npz` in its benchmark directory. R
 ## Quick local example
 
 Run the commands from this suite directory with your [MC/DC environment](../../README.md#quick-local-example) active.
+Launching here runs only this suite, regardless of the top-level `SUITES` list.
 Set `MCDC_LIB` to the directory containing MC/DC’s native nuclear-data library.
 
 For a small workflow test, set [task.yaml](task.yaml) to run only the FNG/TUD SiC P1 case with 100,000 particles per batch.
@@ -37,13 +38,11 @@ The launcher runs MC/DC in the case’s `mcdc/` subdirectory when present, or in
 python launch.py
 ```
 
-After the study finishes, process the results.
+After the study finishes, run `python process.py` from this suite directory.
+It processes the benchmarks and cases in the saved Maestro study and writes comparison plots to `results/comparison/`.
 
-```bash
-python process.py
-```
-
-Find the comparison plot in `results/fng-tud-sic/p1/neutron_spectrum.png`.
+You can also run `python process.py` from the repository root to process and collect all registered suites.
+Find the SINBAD plots in `results/validation/sinbad/comparison/` and the saved launch and task files in `results/validation/sinbad/`.
 
 ## OpenMC comparison run
 
@@ -55,6 +54,9 @@ cd cases/fng-tud-sic/p1/openmc_
 python input.py
 openmc
 ```
+
+Run OpenMC before processing the study.
+The benchmark processor includes the matching OpenMC results automatically when available.
 
 ## Quick run on a platform
 

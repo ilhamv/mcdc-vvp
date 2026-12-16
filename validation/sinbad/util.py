@@ -1,5 +1,6 @@
 """Shared configuration helpers for the SINBAD validation suite."""
 
+import argparse
 from pathlib import Path
 
 import yaml
@@ -53,3 +54,34 @@ def case_directory(suite_dir, benchmark, case):
 def output_file(case_dir, N_particle):
     """Return the expected output path for one configured case."""
     return Path(case_dir) / f"output_{N_particle}.h5"
+
+
+def benchmark_outputs(benchmark_dir):
+    """Select the suite's saved outputs or discover local runs for one benchmark."""
+    parser = argparse.ArgumentParser(
+        description=f"Process {benchmark_dir.name} results."
+    )
+    parser.add_argument("outputs", nargs="*", type=Path, help="MC/DC output files")
+    parser.add_argument("--results", type=Path, help="Suite comparison directory")
+    args = parser.parse_args()
+
+    if args.outputs:
+        return args.outputs, args.results
+
+    outputs = []
+    for case in sorted(RUNNABLE_CASES[benchmark_dir.name]):
+        case_dir = case_directory(benchmark_dir.parents[1], benchmark_dir.name, case)
+        output = case_dir / "output.h5"
+        if not output.is_file():
+            numbered = list(case_dir.glob("output_*.h5"))
+            if not numbered:
+                print(f"Skipping {case}: no MC/DC output")
+                continue
+            if len(numbered) > 1:
+                parser.error(f"Specify which MC/DC output to use in {case_dir}")
+            output = numbered[0]
+        outputs.append(output)
+
+    if not outputs:
+        raise SystemExit(f"No MC/DC outputs found for {benchmark_dir.name}.")
+    return outputs, args.results

@@ -64,7 +64,8 @@ require_reference(suite_dir, configured)
 results_dir = suite_dir / "results"
 if results_dir.is_dir():
     shutil.rmtree(results_dir)
-results_dir.mkdir(parents=True)
+comparison_dir = results_dir / "comparison"
+comparison_dir.mkdir(parents=True)
 
 shutil.copy2(launch_config_file, results_dir / "launch_config.yaml")
 shutil.copy2(task_file, results_dir / "task.yaml")
@@ -74,38 +75,22 @@ shutil.copy2(task_file, results_dir / "task.yaml")
 # Process cases and collect their figures
 # ======================================================================================
 
-for benchmark, case, task in tasks:
-    name = f"{benchmark}/{case}"
-    case_dir = case_directory(suite_dir, benchmark, case)
-    plot_script = case_dir / "plot.py"
-    N_particle = task["N_particle"]
-    output = output_file(case_dir, N_particle)
+for benchmark, cases in configured.items():
+    benchmark_dir = suite_dir / "cases" / benchmark
+    processor = benchmark_dir / "process.py"
 
-    if not plot_script.is_file():
-        raise FileNotFoundError(f"Case plot script not found: {plot_script}")
-    if not output.is_file():
-        raise FileNotFoundError(f"Case output not found: {output}")
+    # Use the saved particle counts, even if the current task.yaml has changed.
+    outputs = []
+    for case, task in cases.items():
+        case_dir = case_directory(suite_dir, benchmark, case)
+        outputs.append(output_file(case_dir, task["N_particle"]))
 
-    for pattern in ("*.png", "*.gif"):
-        for figure in case_dir.glob(pattern):
-            figure.unlink()
-
-    command = [sys.executable, str(plot_script), str(output)]
-    print(f"Processing {name}")
-    subprocess.run(command, cwd=case_dir, check=True)
-
-    figures = [
-        figure
-        for pattern in ("*.png", "*.gif")
-        for figure in sorted(case_dir.glob(pattern))
-    ]
-    if not figures:
-        raise RuntimeError(f"No figure was generated for {name}.")
-
-    destination = results_dir / benchmark / case
-    destination.mkdir(parents=True, exist_ok=True)
-    for figure in figures:
-        figure.replace(destination / figure.name)
+    print(f"Processing {benchmark}", flush=True)
+    subprocess.run(
+        [sys.executable, processor, *outputs, "--results", comparison_dir],
+        cwd=benchmark_dir,
+        check=True,
+    )
 
 
 # ======================================================================================

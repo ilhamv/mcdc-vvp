@@ -1,3 +1,5 @@
+"""Compare the OKTAVIAN Si-60 neutron leakage spectrum with experiment."""
+
 from pathlib import Path
 import sys
 
@@ -13,10 +15,12 @@ from scipy.stats import t
 # Inputs
 # ======================================================================================
 
-if len(sys.argv) != 2:
-    raise SystemExit("Usage: python plot.py OUTPUT")
+benchmark = Path(__file__).resolve().parent
+sys.path.insert(0, str(benchmark.parents[1]))
+from util import benchmark_outputs
 
-output_file = sys.argv[1]
+outputs, comparison_dir = benchmark_outputs(benchmark)
+(output_file,) = outputs
 
 # ======================================================================================
 # Experimental data
@@ -28,7 +32,7 @@ DETECTOR_LENGTH_CM = 5.1
 VALIDATION_ENERGY_MIN_MEV = 3.0288
 VALIDATION_ENERGY_MAX_MEV = 13.574
 
-with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as data:
+with np.load(benchmark / "reference.npz") as data:
     experiment = data["neutron"]
 
 exp_lower, exp_upper, exp_lethargy, exp_sdev_lethargy = experiment.T
@@ -211,5 +215,8 @@ for axis in (ax_spectrum, ax_ratio):
     axis.grid(which="both", alpha=0.22)
 
 fig.tight_layout()
-fig.savefig("neutron_leakage.png", dpi=200)
+figure = output_file.parent / "neutron_leakage.png"
+if comparison_dir:
+    figure = comparison_dir / f"{benchmark.name}_neutron_leakage.png"
+fig.savefig(figure, dpi=200)
 plt.close(fig)
