@@ -23,17 +23,15 @@ for suite in ALL_SUITES:
     if not suite_dir.is_dir():
         raise FileNotFoundError(f"Suite directory not found: {suite_dir}")
 
-    maestro_runs = list(suite_dir.glob("maestro_run_*"))
-
-    # Generate suite results from the latest Maestro run when one is available.
-    if processor.is_file() and maestro_runs:
+    # Each suite selects matching files from its current task configuration.
+    if processor.is_file() and any((suite_dir / "cases").rglob("output_*.h5")):
         print("=" * 80)
         print(f"Processing suite: {suite}")
         print("=" * 80)
 
         subprocess.run([sys.executable, str(processor)], cwd=suite_dir, check=True)
 
-    # Existing suite results remain collectable without a recorded Maestro run.
+    # Also collect results processed directly in a suite.
     if not suite_results.is_dir():
         print(f"Skip suite without processable results: {suite}")
         continue

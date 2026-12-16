@@ -50,7 +50,7 @@ Launch the three sampling tasks:
 python launch.py
 ```
 
-After the Maestro study finishes, process and collect its results:
+After the jobs finish, process and collect the results:
 
 ```bash
 python process.py
@@ -58,7 +58,7 @@ python process.py
 
 Processing and cleanup cover all registered suites, regardless of the launch list.
 
-Find the plots and saved configuration in `results/verification/analytical/multigroup/fixed_source/`.
+Find the plots and a copy of `task.yaml` in `results/verification/analytical/multigroup/fixed_source/`.
 Run `python prepare_release.py` to collect the PNG figures and GIF animations in `release/`.
 These files are ready to attach to an MC/DC release, where the documentation links to them directly.
 

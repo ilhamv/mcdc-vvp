@@ -39,10 +39,10 @@ python launch.py
 ```
 
 After the study finishes, run `python process.py` from this suite directory.
-It processes the benchmarks and cases in the saved Maestro study and writes comparison plots to `results/comparison/`.
+It processes each case with an output matching `task.yaml` and writes comparison plots to `results/comparison/`.
 
 You can also run `python process.py` from the repository root to process and collect all registered suites.
-Find the SINBAD plots in `results/validation/sinbad/comparison/` and the saved launch and task files in `results/validation/sinbad/`.
+Find the SINBAD plots in `results/validation/sinbad/comparison/` and a copy of `task.yaml` in `results/validation/sinbad/`.
 
 ## OpenMC comparison run
 
@@ -70,4 +70,4 @@ python launch.py --platform dane
 To run on GPUs instead, use `python launch.py --platform tuolumne --target gpu`.
 The launcher skips completed cases. Move existing case outputs aside before rerunning on a different platform or target.
 
-Process the study as above.
+Process the results as above.

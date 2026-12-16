@@ -13,11 +13,10 @@ import yaml
 from util import (
     task_modes,
     task_particle_counts,
-    output_directory,
     output_name,
     tally_score_paths,
 )
-from performance.metrics import maximum_relative_variance
+from performance.metrics import output_directories, maximum_relative_variance
 
 # ======================================================================================
 # Process serial studies
@@ -25,101 +24,18 @@ from performance.metrics import maximum_relative_variance
 
 
 def main():
-    """Process the latest selected study for each serial-performance platform."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "maestro_runs",
-        nargs="*",
-        help="Saved studies; default: latest per platform.",
-    )
-    args = parser.parse_args()
-
+    """Process available measurements for each configured case and platform."""
+    argparse.ArgumentParser(description=__doc__).parse_args()
     suite_dir = Path(__file__).resolve().parent
-    studies = saved_studies(suite_dir, args.maestro_runs)
-
-    # Validate all saved mode configurations before replacing existing results.
-    for _, _, tasks in studies:
-        for task in tasks.values():
-            for mode in task_modes(task):
-                task_particle_counts(task, mode)
+    task_file = suite_dir / "task.yaml"
+    with task_file.open() as stream:
+        tasks = yaml.safe_load(stream)
 
     results_dir = suite_dir / "results"
-    if results_dir.is_dir():
-        shutil.rmtree(results_dir)
-    results_dir.mkdir()
-
-    processed_cases = sum(
-        process_study(suite_dir, results_dir, maestro_run, launch_config, tasks)
-        for maestro_run, launch_config, tasks in studies
-    )
-    print(
-        f"Processed {processed_cases} cases from {len(studies)} platforms into "
-        f"{results_dir}"
-    )
-
-
-# ======================================================================================
-# Study selection and case processing
-# ======================================================================================
-
-
-def saved_studies(suite_dir, requested):
-    """Read explicit studies or select the latest saved study for each platform."""
-    paths = [Path(path).expanduser() for path in requested]
-    if not paths:
-        paths = sorted(suite_dir.glob("maestro_run_*"), key=lambda p: p.stat().st_mtime)
-
-    selected = {}
-    for path in paths:
-        if not path.is_absolute():
-            path = suite_dir / path
-        launch_file = path / "launch_config.yaml"
-        task_file = path / "task.yaml"
-        if not launch_file.is_file() or not task_file.is_file():
-            if requested:
-                raise FileNotFoundError(
-                    f"Missing launch_config.yaml or task.yaml in {path}"
-                )
-            print(f"Skip study without saved metadata: {path.name}")
-            continue
-
-        with launch_file.open("r") as stream:
-            launch = yaml.safe_load(stream)
-        with task_file.open("r") as stream:
-            tasks = yaml.safe_load(stream)
-
-        platform = launch["platform"]
-        if requested and platform in selected:
-            raise ValueError(
-                f"Multiple requested serial-performance studies use platform "
-                f"'{platform}'."
-            )
-        selected[platform] = (path, launch, tasks)
-
-    if not selected:
-        raise FileNotFoundError("No saved serial-performance studies found.")
-    return list(selected.values())
-
-
-def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
-    """Process one platform's latest selected serial-performance study."""
-    platform = launch_config["platform"]
-    layout = launch_config.get("output_layout", 1)
-    platform_results = results_dir / platform
-    platform_results.mkdir()
-    shutil.copy2(maestro_run / "launch_config.yaml", platform_results)
-    shutil.copy2(maestro_run / "task.yaml", platform_results)
-
     processed_cases = 0
-    for case_name, task in tasks.items():
+    for case_name, task, case_output_dir in output_directories(suite_dir, tasks):
+        platform = case_output_dir.name
         modes = task_modes(task)
-        case_dir = suite_dir / "cases" / case_name
-        if layout == 1:
-            case_output_dir = case_dir
-        elif layout in (2, 3):
-            case_output_dir = output_directory(case_dir, platform)
-        else:
-            raise ValueError(f"Unknown output layout in {maestro_run}.")
 
         # Match the measurements from both modes by particle count.
         records_by_particle = {}
@@ -127,10 +43,7 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
         for mode in modes:
             for N_particle in task_particle_counts(task, mode):
                 N_particle = int(N_particle)
-                if layout == 3:
-                    output = output_name(mode, N_particle)
-                else:
-                    output = f"output_{mode}_{N_particle}"
+                output = output_name(mode, N_particle)
                 output_file = case_output_dir / f"{output}.h5"
                 if not output_file.is_file():
                     print(
@@ -146,7 +59,6 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
                     N_particle,
                     {
                         "platform": platform,
-                        "source_study": maestro_run.name,
                         **{
                             key: metrics[key]
                             for key in (
@@ -226,8 +138,13 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
                 )
 
         # Save the case records and plot each metric.
-        destination = platform_results / case_name
-        destination.mkdir()
+        if processed_cases == 0:
+            if results_dir.is_dir():
+                shutil.rmtree(results_dir)
+            results_dir.mkdir()
+            shutil.copy2(task_file, results_dir)
+        destination = results_dir / platform / case_name
+        destination.mkdir(parents=True)
         with (destination / "records.csv").open("w", newline="") as stream:
             fieldnames = list(
                 dict.fromkeys(key for record in records for key in record)
@@ -276,12 +193,7 @@ def process_study(suite_dir, results_dir, maestro_run, launch_config, tasks):
             save_figure(figure, destination / f"{metric}.png")
         processed_cases += 1
 
-    if processed_cases == 0:
-        raise RuntimeError(
-            f"No complete serial-performance cases were found for {platform}."
-        )
-    print(f"Processed {processed_cases} {platform} cases into {platform_results}")
-    return processed_cases
+    print(f"Processed {processed_cases} serial performance cases.")
 
 
 # ======================================================================================

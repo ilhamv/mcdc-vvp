@@ -19,7 +19,7 @@ Remove `--dry_run` to submit the jobs.
 For a GPU study, use `python launch.py --platform tuolumne --target gpu --N_node_max 2`.
 CPU and GPU runs on the same platform write separate files, such as `output_tuolumne_cpu_n001_m01.h5` and `output_tuolumne_gpu_n001_m01.h5`.
 
-After the jobs finish, run `python process.py` to compare the latest study for each platform and target.
+After the jobs finish, run `python process.py` to compare available outputs matching `task.yaml` across platforms and targets.
 Find `records.csv` and the scaling plots in `results/kobayashi-detector/`.
 
 ## Local preview

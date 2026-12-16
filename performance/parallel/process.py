@@ -1,4 +1,4 @@
-"""Compare parallel performance across saved platform and method studies."""
+"""Compare parallel performance across available platforms and targets."""
 
 import argparse
 import csv
@@ -14,8 +14,10 @@ matplotlib.use("Agg")
 import numpy as np
 import yaml
 
-from util import performance_tasks, output_directory, output_name, tally_score_paths
-from performance.metrics import maximum_relative_variance
+from util import performance_tasks, output_name, tally_score_paths
+from configs.constant import TARGETS
+from configs.util import platform_resources
+from performance.metrics import output_directories, maximum_relative_variance
 from plotting import grouped_curves, performance_figures, scaling_summary
 
 # ======================================================================================
@@ -24,13 +26,8 @@ from plotting import grouped_curves, performance_figures, scaling_summary
 
 
 def main():
-    """Process selected studies into detailed curves and a common-workload summary."""
+    """Process available measurements into detailed curves and a common-workload summary."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "maestro_runs",
-        nargs="*",
-        help="Saved studies; default: latest per platform and target.",
-    )
     parser.add_argument(
         "--workload_factor",
         type=float,
@@ -49,10 +46,15 @@ def main():
     if args.workload_steps < 0:
         parser.error("--workload_steps must be nonnegative.")
 
-    # Collect the selected studies by comparison.
     suite_dir = Path(__file__).resolve().parent
-    studies = saved_studies(suite_dir, args.maestro_runs)
-    records = collect_records(suite_dir, studies)
+    task_file = suite_dir / "task.yaml"
+    with task_file.open() as stream:
+        tasks = yaml.safe_load(stream)
+    records = collect_records(suite_dir, tasks)
+    if not records:
+        print("No configured parallel performance outputs found.")
+        return
+
     groups = defaultdict(list)
     for record in records:
         comparison = record["comparison"]
@@ -71,16 +73,11 @@ def main():
         add_precision(suite_dir, group)
         grouped_curves(group)
 
-    # Save the launch and task settings for each study.
     results_dir = suite_dir / "results"
     if results_dir.is_dir():
         shutil.rmtree(results_dir)
     results_dir.mkdir()
-    for index, (study, launch, tasks) in enumerate(studies):
-        destination = results_dir / "studies" / f"{index:03d}_{study.name}"
-        destination.mkdir(parents=True)
-        for filename in ("launch_config.yaml", "task.yaml"):
-            shutil.copy2(study / filename, destination / filename)
+    shutil.copy2(task_file, results_dir)
 
     # Export measurements and matched-workload summaries.
     for comparison, group in sorted(groups.items()):
@@ -102,131 +99,74 @@ def main():
         )
         if summary:
             write_records(destination / "scaling_summary.csv", summary)
-    print(
-        f"Processed {len(records)} tasks from {len(studies)} studies into {results_dir}"
-    )
+    print(f"Processed {len(records)} tasks into {results_dir}")
 
 
 # ======================================================================================
-# Study selection and measurements
+# Measurements
 # ======================================================================================
 
 
-def saved_studies(suite_dir, requested):
-    """Read explicit studies or select the latest saved study for each platform and target."""
-    paths = [Path(path).expanduser() for path in requested]
-    if not paths:
-        paths = sorted(suite_dir.glob("maestro_run_*"), key=lambda p: p.stat().st_mtime)
-    selected = {}
-    for path in paths:
-        if not path.is_absolute():
-            path = suite_dir / path
-        launch_file = path / "launch_config.yaml"
-        task_file = path / "task.yaml"
-        if not launch_file.is_file() or not task_file.is_file():
-            if requested:
-                raise FileNotFoundError(
-                    f"Missing launch_config.yaml or task.yaml in {path}"
-                )
-            print(f"Skip study without saved metadata: {path.name}")
+def collect_records(suite_dir, tasks):
+    """Match each configured workload to available platform and target files."""
+    points = []
+    for case, settings, output_dir in output_directories(suite_dir, tasks):
+        platform = output_dir.name
+        baseline = settings["N_particle_base"]
+        if isinstance(baseline, dict) and platform not in baseline:
             continue
-        with launch_file.open() as stream:
-            launch = yaml.safe_load(stream)
-        with task_file.open() as stream:
-            tasks = yaml.safe_load(stream)
-        key = (
-            str(path)
-            if requested
-            else (launch["platform"], launch.get("target", "cpu"))
-        )
-        selected[key] = (path, launch, tasks)
-    if not selected:
-        raise FileNotFoundError("No saved parallel-performance studies found.")
-    return list(selected.values())
-
-
-def collect_records(suite_dir, studies):
-    """Read completed outputs with their saved platform-specific launch settings."""
-    records = []
-    seen = set()
-    for study, launch, settings in studies:
-        platform = launch["platform"]
-        target = launch.get("target", "cpu")
-        layout = launch.get("output_layout", 1)
-        for task in performance_tasks(settings, launch["N_node_max"], platform):
-            output_dir = output_directory(suite_dir, task)
-            if layout == 3:
+        for task in performance_tasks({case: settings}, platform=platform):
+            for target in TARGETS:
                 output_file = output_dir / f"{output_name(task, target)}.h5"
-            elif layout in (1, 2):
-                # Older studies used shared filenames without a target.
-                suffix = f"n{task['N_node']:03d}_m{task['workload_multiplier']:02d}.h5"
-                if layout == 1:
-                    output_file = (
-                        suite_dir / "cases" / task["case"] / f"output_{suffix}"
-                    )
-                else:
-                    output_file = output_dir / f"output_{platform}_{suffix}"
-            else:
-                raise ValueError(f"Unknown output layout in {study}.")
-            if not output_file.is_file():
-                print(f"Skip incomplete task: {task['name']}")
-                continue
-            if output_file in seen:
-                raise ValueError(
-                    f"Selected studies overlap at {output_file}; select only one."
-                )
-            seen.add(output_file)
+                if output_file.is_file():
+                    points.append((task, target, output_file))
 
-            # Read the recorded workload and runtime breakdown.
-            with h5py.File(output_file, "r") as output:
-                tally_score_paths(output)
-                performance = output["performance"]
-                if int(output["settings/N_particle"][()].item()) != task["N_particle"]:
-                    raise ValueError(f"Particle count mismatch in {output_file}.")
-                record = {key: value for key, value in task.items() if key != "name"}
-                record.update(
-                    target=target,
-                    source_study=study.name,
-                    output_file=str(output_file.relative_to(suite_dir)),
-                    N_batch=int(output["settings/N_batch"][()].item()),
-                    N_history=int(performance["N_history"][()].item()),
-                    N_rank=int(performance["N_rank"][()].item()),
-                    effective_variance=float(
-                        performance["effective_variance"][()].item()
-                    ),
-                    runtime_total=float(performance["runtime"][()].item()),
-                )
-                for name in ("preparation", "simulation", "output", "bank_management"):
-                    path = f"runtime/{name}"
-                    record[f"runtime_{name}"] = (
-                        float(output[path][()].item())
-                        if path in output
-                        else float("nan")
-                    )
-            if (
-                not math.isfinite(record["runtime_total"])
-                or record["runtime_total"] <= 0
+    records = []
+    for task, target, output_file in points:
+        platform = task["platform"]
+        # Read the recorded workload and runtime breakdown.
+        with h5py.File(output_file, "r") as output:
+            tally_score_paths(output)
+            performance = output["performance"]
+            if "target" in performance and performance["target"].asstr()[()] != target:
+                raise ValueError(f"Target mismatch in {output_file}.")
+            if int(output["settings/N_particle"][()].item()) != task["N_particle"]:
+                raise ValueError(f"Particle count mismatch in {output_file}.")
+            record = {key: value for key, value in task.items() if key != "name"}
+            record.update(
+                target=target,
+                output_file=str(output_file.relative_to(suite_dir)),
+                N_batch=int(output["settings/N_batch"][()].item()),
+                N_history=int(performance["N_history"][()].item()),
+                N_rank=int(performance["N_rank"][()].item()),
+                effective_variance=float(performance["effective_variance"][()].item()),
+                runtime_total=float(performance["runtime"][()].item()),
+            )
+            for name in (
+                "preparation",
+                "simulation",
+                "output",
+                "bank_management",
             ):
-                raise ValueError(f"Invalid total runtime in {output_file}.")
-            if record["N_history"] <= 0 or record["N_batch"] <= 0:
-                raise ValueError(f"Invalid history or batch count in {output_file}.")
-
-            # Check the allocation before computing tracking rates.
-            ranks_per_node = launch.get(
-                "ranks_per_node", launch.get("cpu_cores_per_node")
-            )
-            if record["N_rank"] != task["N_node"] * ranks_per_node:
-                raise ValueError(
-                    f"Rank count does not match the saved launch in {output_file}."
+                path = f"runtime/{name}"
+                record[f"runtime_{name}"] = (
+                    float(output[path][()].item()) if path in output else float("nan")
                 )
-            record["histories_per_node"] = record["N_history"] / record["N_node"]
-            record["tracking_rate"] = record["N_history"] / record["runtime_total"]
-            record["tracking_rate_per_node"] = (
-                record["tracking_rate"] / record["N_node"]
+        if not math.isfinite(record["runtime_total"]) or record["runtime_total"] <= 0:
+            raise ValueError(f"Invalid total runtime in {output_file}.")
+        if record["N_history"] <= 0 or record["N_batch"] <= 0:
+            raise ValueError(f"Invalid history or batch count in {output_file}.")
+
+        # Check the allocation before computing tracking rates.
+        ranks_per_node = platform_resources(platform, target)["ranks_per_node"]
+        if record["N_rank"] != task["N_node"] * ranks_per_node:
+            raise ValueError(
+                f"Rank count does not match the platform and target in {output_file}."
             )
-            records.append(record)
-    if not records:
-        raise RuntimeError("No completed performance tasks were found.")
+        record["histories_per_node"] = record["N_history"] / record["N_node"]
+        record["tracking_rate"] = record["N_history"] / record["runtime_total"]
+        record["tracking_rate_per_node"] = record["tracking_rate"] / record["N_node"]
+        records.append(record)
     return records
 
 
