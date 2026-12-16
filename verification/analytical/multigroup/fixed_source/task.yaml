@@ -48,118 +48,118 @@ azurv1:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.43
+  walltime: 0.13
 
 azurv1-basic_techniques:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.46
+  walltime: 0.18
 
 azurv1-weight_windows:
   logN_min: 4
   logN_max: 6
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.46
+  walltime: 0.16
 
 azurv1-census:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.48
+  walltime: 0.46
 
 azurv1-census-tally:
   logN_min: 4
   logN_max: 6
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.46
+  walltime: 0.38
 
 azurv1_sub:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.43
+  walltime: 0.05
 
 azurv1_super:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.51
+  walltime: 0.18
 
 slab_absorbium:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.48
+  walltime: 0.16
 
 slab_isobeam_td:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.46
+  walltime: 0.13
 
 inf_shem361:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.56
+  walltime: 0.23
 
 inf_shem361-weight_windows:
   logN_min: 3
   logN_max: 5
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.46
+  walltime: 0.18
 
 inf_shem361_td:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.58
+  walltime: 0.31
 
 inf_shem361_td-census:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.81
+  walltime: 0.78
 
 reed:
   logN_min: 5
   logN_max: 7
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.41
+  walltime: 0.13
 
 mms_two_group_slab:
   logN_min: 4
   logN_max: 6
   N_task: 7
-  # Calibration: Dane, MC/DC v0.16.1, 2026-12-05
+  # Calibration: Dane, MC/DC v0.16.2
   N_node: 1
-  walltime: 0.43
+  walltime: 0.13
