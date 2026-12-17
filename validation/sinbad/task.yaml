@@ -39,22 +39,22 @@ oktavian-si-60:
 
 fng-tud-sic:
   p1:
-    N_particle: 10_000_000
+    N_particle: 100_000_000
     # Calibration: Dane, MC/DC v0.16.2
     N_node: 8
-    walltime: 0.11
+    walltime: 1.1
   p2:
-    N_particle: 10_000_000
+    N_particle: 100_000_000
     # Calibration: Dane, MC/DC v0.16.2
     N_node: 8
-    walltime: 0.11
+    walltime: 1.1
   p3:
-    N_particle: 10_000_000
+    N_particle: 100_000_000
     # Calibration: Dane, MC/DC v0.16.2
     N_node: 8
-    walltime: 0.18
+    walltime: 1.8
   p4:
-    N_particle: 10_000_000
+    N_particle: 100_000_000
     # Calibration: Dane, MC/DC v0.16.2
     N_node: 8
-    walltime: 0.18
+    walltime: 1.8
