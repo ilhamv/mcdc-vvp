@@ -36,6 +36,13 @@ for suite in ALL_SUITES:
         print(f"Skip suite without processable results: {suite}")
         continue
 
+    # Older SINBAD runs stored figures in separate benchmark directories.
+    if suite == "validation/sinbad":
+        comparison = suite_results / "comparison"
+        if not any(comparison.glob("*.png")):
+            print(f"Skip suite without comparison plots: {suite}")
+            continue
+
     print("=" * 80)
     print(f"Collecting suite: {suite}")
     print("=" * 80)
@@ -46,7 +53,16 @@ for suite in ALL_SUITES:
     if destination.exists():
         shutil.rmtree(destination)
 
-    shutil.move(str(suite_results), str(destination))
+    if suite == "validation/sinbad":
+        destination.mkdir()
+        shutil.move(str(comparison), str(destination))
+        task_file = suite_results / "task.yaml"
+        if task_file.is_file():
+            shutil.move(str(task_file), str(destination))
+        if not any(suite_results.iterdir()):
+            suite_results.rmdir()
+    else:
+        shutil.move(str(suite_results), str(destination))
 
 
 # ======================================================================================
