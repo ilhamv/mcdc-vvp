@@ -6,6 +6,7 @@
 __pycache__/
 
 # Imported SINBAD data
+/validation/sinbad/cases/*/benchmark_data_reference.npz
 /validation/sinbad/cases/*/reference.npz
 
 # OpenMC build directories

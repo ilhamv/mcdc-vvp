@@ -4,8 +4,8 @@
 #
 # Select the SINBAD benchmarks and cases to run.
 # See README.md for launch and processing instructions.
-# Benchmark and case keys map to cases/<benchmark>/<case>/,
-# for example, cases/fng-tud-sic/p1/. The launcher uses the mcdc/
+# Benchmark and case keys map to cases/<benchmark>/cases/<case>/,
+# for example, cases/fng-tud-sic/cases/p1/. The launcher uses the mcdc/
 # subdirectory when a case has inputs for multiple codes.
 #
 # Parameters

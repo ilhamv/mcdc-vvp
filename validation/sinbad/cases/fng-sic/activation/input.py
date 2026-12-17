@@ -14,7 +14,9 @@ detector_depths_cm = [10.41, 25.65, 40.89, 56.13]
 
 AVOGADRO_BARN_CM = 0.602214076
 
-with np.load(Path(__file__).resolve().parents[1] / "reference.npz") as data:
+with np.load(
+    Path(__file__).resolve().parents[1] / "benchmark_data_reference.npz"
+) as data:
     SOURCE_MU = data["mu"]
     SOURCE_RELATIVE_YIELD = data["intensity"]
     SOURCE_ENERGY_MEAN_MEV = data["mean_mev"]

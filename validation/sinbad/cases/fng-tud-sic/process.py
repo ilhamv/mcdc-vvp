@@ -23,7 +23,7 @@ from util import benchmark_outputs
 outputs, comparison_dir = benchmark_outputs(benchmark)
 depths = (12.70, 27.94, 43.18, 58.42)
 
-with np.load(benchmark / "reference.npz") as data:
+with np.load(benchmark / "benchmark_data_reference.npz") as data:
     energy_edges = data["edges_mev"]
     fluence = data["fluence"]
     sdev = data["sdev"]
@@ -35,26 +35,24 @@ normalization = detector_volume * np.diff(energy_edges)
 # Process each detector position
 # ======================================================================================
 
-for output_file in outputs:
-    position_dir = output_file.absolute().parent.parent
-    case = position_dir.name
+for case, (output_file, statepoint) in outputs.items():
     index = int(case[1:]) - 1
-    print(f"Processing {case.upper()}: {output_file}")
+    print(f"Processing {case.upper()}")
     exp = fluence[index]
     exp_sdev = sdev[index]
-    statepoint = position_dir / "openmc_" / "statepoint.30.h5"
     results = {}
 
-    with h5py.File(output_file, "r") as output:
-        tally = output["tallies/neutron_detector_flux_energy"]
-        edges = tally["grid/energy"][:] * 1.0e-6
-        mean = tally["flux/mean"][:].squeeze()
-        se = tally["flux/sdev"][:].squeeze()
-        batches = int(output["settings/N_batch"][()])
-        results["MC/DC"] = (edges, mean, se, batches, "tab:blue", "-")
+    if output_file is not None:
+        with h5py.File(output_file, "r") as output:
+            tally = output["tallies/neutron_detector_flux_energy"]
+            edges = tally["grid/energy"][:] * 1.0e-6
+            mean = tally["flux/mean"][:].squeeze()
+            se = tally["flux/sdev"][:].squeeze()
+            batches = int(output["settings/N_batch"][()])
+            results["MC/DC"] = (edges, mean, se, batches, "tab:blue", "-")
 
     # OpenMC stores the sum and sum of squares of the batch tallies.
-    if statepoint.is_file():
+    if statepoint is not None:
         with h5py.File(statepoint, "r") as output:
             tally = output["tallies/tally 1"]
             energy_filter = tally["filters"][1]
@@ -159,7 +157,7 @@ for output_file in outputs:
     ax_ratio.set_xlim(energy_edges[0], energy_edges[-1])
 
     fig.tight_layout()
-    figure = output_file.parent / "neutron_spectrum.png"
+    figure = (output_file or statepoint).parent / "neutron_spectrum.png"
     if comparison_dir:
         figure = comparison_dir / f"{benchmark.name}_{case}_neutron_spectrum.png"
     fig.savefig(figure, dpi=300)

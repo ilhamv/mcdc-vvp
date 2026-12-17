@@ -1,222 +1,249 @@
-"""Compare the OKTAVIAN Si-60 neutron leakage spectrum with experiment."""
+"""Process all available OKTAVIAN Si-60 neutron and gamma leakage results."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import h5py
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FormatStrFormatter
 import numpy as np
 from scipy.stats import t
 
-# ======================================================================================
-# Inputs
-# ======================================================================================
+from benchmark_data import (
+    GAMMA,
+    GAMMA_EDGES_MEV,
+    GAMMA_FRONT,
+    GAMMA_BACK,
+    GAMMA_RADIUS,
+    NEUTRON,
+    NEUTRON_EDGES_MEV,
+    NEUTRON_FRONT,
+    NEUTRON_BACK,
+    NEUTRON_RADIUS,
+)
 
 benchmark = Path(__file__).resolve().parent
 sys.path.insert(0, str(benchmark.parents[1]))
 from util import benchmark_outputs
 
-outputs, comparison_dir = benchmark_outputs(benchmark)
-(output_file,) = outputs
-
 # ======================================================================================
-# Experimental data
+# Detector tallies and comparison plots
 # ======================================================================================
 
-DETECTOR_CENTER_DISTANCE_CM = 1097.45
-DETECTOR_RADIUS_CM = 6.35
-DETECTOR_LENGTH_CM = 5.1
-VALIDATION_ENERGY_MIN_MEV = 3.0288
-VALIDATION_ENERGY_MAX_MEV = 13.574
 
-with np.load(benchmark / "reference.npz") as data:
-    experiment = data["neutron"]
+def read_openmc(statepoint, particle, energy_edges):
+    with h5py.File(statepoint, "r") as output:
+        tally = output["tallies/tally 1"]
+        if tally["name"][()].decode() != f"{particle}_detector_flux_energy":
+            raise ValueError(f"Unexpected detector tally in {statepoint}")
+        energy_filter = tally["filters"][1]
+        edges = output[f"tallies/filters/filter {energy_filter}/bins"][:] * 1.0e-6
+        if edges.shape != energy_edges.shape or not np.allclose(edges, energy_edges):
+            raise ValueError("OpenMC tally grid does not match the experiment")
+        batches = int(tally["n_realizations"][()])
+        total, total_sq = tally["results"][:, 0, :].T
+        mean = total / batches
+        se = np.sqrt(np.maximum(total_sq / batches - mean**2, 0.0) / (batches - 1))
+    return mean, se, batches, "tab:green", ":"
 
-exp_lower, exp_upper, exp_lethargy, exp_sdev_lethargy = experiment.T
-selected = (exp_lower >= VALIDATION_ENERGY_MIN_MEV) & (
-    exp_upper <= VALIDATION_ENERGY_MAX_MEV
-)
-exp_lower = exp_lower[selected]
-exp_upper = exp_upper[selected]
-exp_lethargy = exp_lethargy[selected]
-exp_sdev_lethargy = exp_sdev_lethargy[selected]
-energy_edges = np.append(exp_lower, exp_upper[-1])
+
+def plot_leakage(
+    label, energy_edges, exp, exp_sdev, front, back, radius, results, figure
+):
+    # Convert cell-integrated track length to total-equivalent leakage per MeV
+    # using the detector volume and the far-field area at its center.
+    volume = np.pi * radius**2 * (back - front)
+    distance = 0.5 * (front + back)
+    normalization = volume * np.diff(energy_edges) / (4.0 * np.pi * distance**2)
+
+    fig, (ax_spectrum, ax_ratio) = plt.subplots(
+        2,
+        1,
+        figsize=(6, 5.5),
+        sharex=True,
+        gridspec_kw={"height_ratios": [2.2, 1.0]},
+    )
+
+    ax_spectrum.stairs(
+        exp,
+        energy_edges,
+        baseline=None,
+        color="tab:red",
+        linewidth=1.25,
+        label=(
+            "Experiment (1σ)" if label == "Neutron" else "Experiment (reported error)"
+        ),
+    )
+    ax_spectrum.stairs(
+        exp + exp_sdev,
+        energy_edges,
+        baseline=np.maximum(exp - exp_sdev, 0.0),
+        fill=True,
+        color="tab:red",
+        alpha=0.17,
+        linewidth=0.0,
+    )
+    exp_relative_sdev = exp_sdev / exp
+    ax_ratio.stairs(
+        1.0 + exp_relative_sdev,
+        energy_edges,
+        baseline=np.maximum(1.0 - exp_relative_sdev, 0.0),
+        fill=True,
+        color="tab:red",
+        alpha=0.17,
+        linewidth=0.0,
+    )
+
+    ratio_exponent = 1
+    summaries = []
+    for code, (mean, se, batches, color, style) in results.items():
+        calculated = mean / normalization
+        half_width = t.ppf(0.975, batches - 1) * se / normalization
+        ratio = calculated / exp
+        positive = np.isfinite(ratio) & (ratio > 0.0)
+        if np.any(positive):
+            geometric_mean = np.exp(np.mean(np.log(ratio[positive])))
+            rms_relative_se = np.sqrt(np.mean((se[positive] / mean[positive]) ** 2))
+            max_log_ratio = np.max(np.abs(np.log2(ratio[positive])))
+            ratio_exponent = max(ratio_exponent, int(np.ceil(max_log_ratio)))
+
+            summary = f"{code} {geometric_mean:.3f} ({rms_relative_se:.2%})"
+            if not np.all(positive):
+                summary += f" [{positive.sum()}/{ratio.size} bins]"
+            summaries.append(summary)
+        else:
+            summaries.append(f"{code} no positive bins")
+        # Keep zeros in the spectrum, but leave gaps on the logarithmic C/E axis.
+        ratio = np.where(positive, ratio, np.nan)
+        for ax, values, error in (
+            (ax_spectrum, calculated, half_width),
+            (ax_ratio, ratio, half_width / exp),
+        ):
+            ax.stairs(
+                values,
+                energy_edges,
+                baseline=None,
+                color=color,
+                linestyle=style,
+                linewidth=1.25,
+                label=f"{code} (95% CI)",
+            )
+            ax.stairs(
+                values + error,
+                energy_edges,
+                baseline=np.maximum(values - error, 0.0),
+                fill=True,
+                color=color,
+                alpha=0.17,
+                linewidth=0.0,
+            )
+
+    ax_spectrum.set_ylabel("[MeV$^{-1}$ source neutron$^{-1}$]")
+    ax_spectrum.set_title(f"OKTAVIAN Si-60 — {label} leakage")
+    ax_spectrum.legend(loc="best", fontsize="x-small")
+
+    ax_ratio.set_title(
+        "Geometric mean C/E (RMS rel. SE)\n" + "    ".join(summaries), fontsize=8
+    )
+    ax_ratio.axhline(1.0, color="black", linewidth=0.85)
+    ax_ratio.set_yscale("log", base=2)
+    ax_ratio.set_ylabel("C/E")
+    ax_ratio.set_xlabel(f"{label} energy [MeV]")
+    ax_ratio.set_ylim(2.0**-ratio_exponent, 2.0**ratio_exponent)
+    ax_ratio.set_yticks(2.0 ** np.arange(-ratio_exponent, ratio_exponent + 1))
+    ax_ratio.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+    ax_ratio.set_xlim(energy_edges[0], energy_edges[-1])
+
+    fig.tight_layout()
+    fig.savefig(figure, dpi=300)
+    plt.close(fig)
+
 
 # ======================================================================================
-# MC/DC result
+# Neutron leakage
 # ======================================================================================
 
-with h5py.File(output_file, "r") as output:
-    tally = output["tallies/neutron_detector_flux_energy"]
-    tally_energy_edges = tally["grid/energy"][:] * 1.0e-6
-    detector_flux = np.asarray(tally["flux/mean"][:]).squeeze()
-    detector_flux_sdev = np.asarray(tally["flux/sdev"][:]).squeeze()
-    number_batches = int(output["settings/N_batch"][()])
 
-tally_bins = np.flatnonzero(
-    (tally_energy_edges[:-1] >= VALIDATION_ENERGY_MIN_MEV)
-    & (tally_energy_edges[1:] <= VALIDATION_ENERGY_MAX_MEV)
-)
-first_bin = tally_bins[0]
-last_bin = tally_bins[-1] + 1
-selected_tally_edges = tally_energy_edges[first_bin : last_bin + 1]
-if not np.allclose(selected_tally_edges, energy_edges):
-    raise ValueError("MC/DC tally grid does not match the selected experimental bins")
+def read_mcdc(output_file):
+    # Older MC/DC outputs may cover a wider range than the validation bins.
+    with h5py.File(output_file, "r") as output:
+        tally = output["tallies/neutron_detector_flux_energy"]
+        edges = tally["grid/energy"][:] * 1.0e-6
+        start = np.flatnonzero(np.isclose(edges, NEUTRON_EDGES_MEV[0]))
+        if not start.size:
+            raise ValueError("Missing lower boundary of the neutron validation range")
+        first = start[0]
+        last = first + len(NEUTRON_EDGES_MEV) - 1
+        if last >= len(edges) or not np.allclose(
+            edges[first : last + 1], NEUTRON_EDGES_MEV
+        ):
+            raise ValueError("MC/DC tally grid does not match the experiment")
+        mean = tally["flux/mean"][:].squeeze()[first:last]
+        se = tally["flux/sdev"][:].squeeze()[first:last]
+        batches = int(output["settings/N_batch"][()])
 
-detector_flux = detector_flux[first_bin:last_bin]
-detector_flux_sdev = detector_flux_sdev[first_bin:last_bin]
+    return mean, se, batches, "tab:blue", "-"
 
-# ======================================================================================
-# Spectrum normalization and statistics
-# ======================================================================================
 
-# The experiment reports leakage per unit lethargy. Recover each bin integral,
-# then divide by its energy width so the stair-plot area equals that integral.
-energy_width = np.diff(energy_edges)
-lethargy_width = np.log(energy_edges[1:] / energy_edges[:-1])
+def process_neutron(output_file, statepoint, comparison_dir):
+    results = {}
+    if output_file is not None:
+        results["MC/DC"] = read_mcdc(output_file)
+    if statepoint is not None:
+        results["OpenMC"] = read_openmc(statepoint, "neutron", NEUTRON_EDGES_MEV)
 
-experimental_integral = exp_lethargy * lethargy_width
-experimental_integral_sdev = exp_sdev_lethargy * lethargy_width
-experimental = experimental_integral / energy_width
-experimental_sdev = experimental_integral_sdev / energy_width
+    # Convert the reported leakage per unit lethargy to leakage per MeV.
+    conversion = np.diff(np.log(NEUTRON_EDGES_MEV)) / np.diff(NEUTRON_EDGES_MEV)
+    figure = (output_file or statepoint).parent / "neutron_leakage.png"
+    if comparison_dir:
+        figure = comparison_dir / f"{benchmark.name}_neutron_leakage.png"
 
-# MC/DC scores track length per source neutron in the finite detector cell.
-# Divide by the detector volume for cell-averaged scalar flux, then apply the
-# 4*pi*R^2 far-field conversion to total-equivalent leakage.
-detector_volume = np.pi * DETECTOR_RADIUS_CM**2 * DETECTOR_LENGTH_CM
-leakage_factor = 4.0 * np.pi * DETECTOR_CENTER_DISTANCE_CM**2 / detector_volume
-calculated_integral = detector_flux * leakage_factor
-calculated_integral_sdev = detector_flux_sdev * leakage_factor
-calculated = calculated_integral / energy_width
-calculated_sdev = calculated_integral_sdev / energy_width
+    plot_leakage(
+        "Neutron",
+        NEUTRON_EDGES_MEV,
+        NEUTRON[:, 2] * conversion,
+        NEUTRON[:, 3] * conversion,
+        NEUTRON_FRONT,
+        NEUTRON_BACK,
+        NEUTRON_RADIUS,
+        results,
+        figure,
+    )
 
-# The experiment band is its published binwise 1-sigma counting uncertainty.
-# The MC/DC band is a two-sided, Student-t-corrected 95% confidence interval.
-confidence_multiplier = t.ppf(0.975, number_batches - 1)
-calculated_lower = np.maximum(calculated - confidence_multiplier * calculated_sdev, 0.0)
-calculated_upper = calculated + confidence_multiplier * calculated_sdev
-experimental_lower = np.maximum(experimental - experimental_sdev, 0.0)
-experimental_upper = experimental + experimental_sdev
-
-ratio = calculated / experimental
-ratio_half_width = confidence_multiplier * calculated_sdev / experimental
-positive = np.isfinite(ratio) & (ratio > 0.0)
-ratio_lower = np.where(
-    positive,
-    np.maximum(ratio - ratio_half_width, np.finfo(float).tiny),
-    np.nan,
-)
-ratio_upper = np.where(positive, ratio + ratio_half_width, np.nan)
-
-# The geometric mean summarizes multiplicative C/E bias. The RMS of the
-# relative MC/DC standard errors summarizes binwise Monte Carlo convergence;
-# it is not the uncertainty of the geometric mean.
-geometric_mean = np.exp(np.mean(np.log(ratio[positive])))
-relative_standard_error = calculated_sdev[positive] / calculated[positive]
-rms_standard_error = np.sqrt(np.mean(relative_standard_error**2))
 
 # ======================================================================================
-# Plot
+# Gamma leakage
 # ======================================================================================
 
-fig, (ax_spectrum, ax_ratio) = plt.subplots(
-    2,
-    1,
-    figsize=(5, 5),
-    sharex=True,
-    gridspec_kw={"height_ratios": [2.2, 1.0]},
-)
 
-ax_spectrum.stairs(
-    experimental,
-    energy_edges,
-    color="tab:red",
-    linewidth=1.25,
-    label="Experiment (1σ)",
-)
-ax_spectrum.stairs(
-    experimental_upper,
-    energy_edges,
-    baseline=experimental_lower,
-    fill=True,
-    color="tab:red",
-    alpha=0.17,
-    linewidth=0.0,
-)
-ax_spectrum.stairs(
-    calculated,
-    energy_edges,
-    color="tab:blue",
-    linewidth=1.25,
-    label="MC/DC (95% CI)",
-)
-ax_spectrum.stairs(
-    calculated_upper,
-    energy_edges,
-    baseline=calculated_lower,
-    fill=True,
-    color="tab:blue",
-    alpha=0.17,
-    linewidth=0.0,
-)
-ax_spectrum.set_ylim(
-    0.0,
-    1.08 * max(np.max(experimental_upper), np.max(calculated_upper)),
-)
-ax_spectrum.set_ylabel("[MeV$^{-1}$ source neutron$^{-1}$]")
-ax_spectrum.set_title("OKTAVIAN Si-60 — Neutron leakage")
-handles, labels = ax_spectrum.get_legend_handles_labels()
-ax_spectrum.legend(handles[::-1], labels[::-1], fontsize="x-small")
+def process_gamma(statepoint, comparison_dir):
+    # The measured gamma spectrum is already per MeV.
+    results = {"OpenMC": read_openmc(statepoint, "photon", GAMMA_EDGES_MEV)}
+    figure = statepoint.parent.parent / "gamma_leakage.png"
+    if comparison_dir:
+        figure = comparison_dir / f"{benchmark.name}_gamma_leakage.png"
 
-experimental_relative_sdev = experimental_sdev / experimental
-ax_ratio.stairs(
-    1.0 + experimental_relative_sdev,
-    energy_edges,
-    baseline=np.maximum(1.0 - experimental_relative_sdev, 0.0),
-    fill=True,
-    color="tab:red",
-    alpha=0.17,
-    linewidth=0.0,
-)
-ax_ratio.stairs(ratio, energy_edges, color="tab:blue", linewidth=1.25)
-ax_ratio.stairs(
-    ratio_upper,
-    energy_edges,
-    baseline=ratio_lower,
-    fill=True,
-    color="tab:blue",
-    alpha=0.17,
-    linewidth=0.0,
-)
-ax_ratio.axhline(1.0, color="black", linewidth=0.85)
-ax_ratio.set_yscale("log", base=2)
-ax_ratio.set_ylabel("C/E")
-ax_ratio.set_xlabel("Neutron energy [MeV]")
-ax_ratio.text(
-    0.98,
-    0.95,
-    f"Geometric mean: {geometric_mean:.3f}\n" f"RMS of SE: {rms_standard_error:.2f}",
-    transform=ax_ratio.transAxes,
-    horizontalalignment="right",
-    verticalalignment="top",
-    fontsize="x-small",
-)
+    plot_leakage(
+        "Gamma",
+        GAMMA_EDGES_MEV,
+        GAMMA[:, 2],
+        GAMMA[:, 3],
+        GAMMA_FRONT,
+        GAMMA_BACK,
+        GAMMA_RADIUS,
+        results,
+        figure,
+    )
 
-ratio_exponent = max(1, int(np.ceil(np.max(np.abs(np.log2(ratio[positive]))))))
-ax_ratio.set_ylim(2.0**-ratio_exponent, 2.0**ratio_exponent)
-ratio_ticks = 2.0 ** np.arange(-ratio_exponent, ratio_exponent + 1)
-ax_ratio.set_yticks(ratio_ticks, labels=[f"{value:g}" for value in ratio_ticks])
-ax_ratio.set_xlim(VALIDATION_ENERGY_MIN_MEV, VALIDATION_ENERGY_MAX_MEV)
 
-for axis in (ax_spectrum, ax_ratio):
-    axis.grid(which="both", alpha=0.22)
-
-fig.tight_layout()
-figure = output_file.parent / "neutron_leakage.png"
-if comparison_dir:
-    figure = comparison_dir / f"{benchmark.name}_neutron_leakage.png"
-fig.savefig(figure, dpi=200)
-plt.close(fig)
+if __name__ == "__main__":
+    outputs, comparison_dir = benchmark_outputs(benchmark)
+    if "neutron_leakage" in outputs:
+        output_file, statepoint = outputs["neutron_leakage"]
+        process_neutron(output_file, statepoint, comparison_dir)
+    if "gamma_leakage" in outputs:
+        _, statepoint = outputs["gamma_leakage"]
+        process_gamma(statepoint, comparison_dir)

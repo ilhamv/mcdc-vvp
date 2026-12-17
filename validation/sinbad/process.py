@@ -1,4 +1,4 @@
-"""Process available MC/DC outputs for the configured SINBAD benchmarks."""
+"""Process available MC/DC and OpenMC results for SINBAD benchmarks."""
 
 import argparse
 import shutil
@@ -6,7 +6,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from util import load_tasks, require_reference, case_directory, output_file
+from util import (
+    RUNNABLE_CASES,
+    load_tasks,
+    require_reference,
+    case_directory,
+    output_file,
+    openmc_statepoints,
+)
 
 argparse.ArgumentParser(description=__doc__).parse_args()
 
@@ -26,8 +33,14 @@ for benchmark, case, task in tasks:
         continue
     completed.setdefault(benchmark, []).append(output)
 
+# Include standalone OpenMC cases even when MC/DC cannot run them yet.
+for benchmark in RUNNABLE_CASES:
+    statepoints = openmc_statepoints(suite_dir / "cases" / benchmark)
+    if statepoints:
+        completed.setdefault(benchmark, []).extend(statepoints)
+
 if not completed:
-    print("No configured SINBAD outputs found.")
+    print("No SINBAD outputs found.")
     raise SystemExit(0)
 
 require_reference(suite_dir, completed)
@@ -54,4 +67,4 @@ for benchmark, outputs in completed.items():
     )
 
 
-print(f"Processed {sum(map(len, completed.values()))} cases into {results_dir}")
+print(f"Processed {len(list(comparison_dir.glob('*.png')))} cases into {results_dir}")

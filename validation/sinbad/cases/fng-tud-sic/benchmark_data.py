@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-with np.load(Path(__file__).with_name("reference.npz")) as data:
+with np.load(Path(__file__).with_name("benchmark_data_reference.npz")) as data:
     MU = data["mu"]
     INTENSITY = data["intensity"]
     ENERGY_MEV = data["energy_mev"]

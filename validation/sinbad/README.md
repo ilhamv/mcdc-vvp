@@ -1,29 +1,30 @@
 # SINBAD Validation
 
-This suite compares MC/DC predictions with experimental measurements from the SINBAD radiation shielding benchmarks.
-The [SINBAD documentation](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/sinbad.html) lists the included benchmarks, describes the experimental data, and explains the modeling and benchmarking decisions.
-It also discusses recent findings, including discrepancies between MC/DC predictions and measurements.
+This suite compares MC/DC results with [SINBAD shielding measurements](https://mcdc.readthedocs.io/en/dev/project/vvp/validation/sinbad.html).
+Run the commands from this directory with your [MC/DC environment](../../README.md#quick-local-example) active and `MCDC_LIB` set to your nuclear-data directory.
 
 ## Import reference data
 
-From this suite directory, run each selected benchmark’s importer once per checkout.
-All cases and codes for that benchmark share the imported data.
+Run `python cases/<benchmark>/import_reference.py --reference /path/to/sinbad` for each selected benchmark. Replace `<benchmark>` with its directory name under `cases/`.
+All cases in a benchmark share the resulting `benchmark_data_reference.npz`. Repeat the import only when the reference data change or you start a new checkout.
 
-```bash
-benchmark=fng-tud-sic  # Example benchmark directory under cases/
-python "cases/$benchmark/import_reference.py" --reference /path/to/sinbad
-```
+## Run and process
 
-Point `--reference` at your unpacked SINBAD collection or the individual package directory.
-Each importer writes a Git-ignored `reference.npz` in its benchmark directory. Rerun it when the reference data change.
+1. In [task.yaml](task.yaml), select the benchmarks and cases and set `N_particle` per batch.
+2. Run `python launch.py` for a local CPU run.
+3. Optionally, run OpenMC in `cases/<benchmark>/cases/<case>/openmc_/` for supported cases before processing.
+4. After the runs finish, run `python process.py` from this suite directory. It automatically compares each available calculation with experiment and writes plots to `results/comparison/`. MC/DC outputs must match `task.yaml`. OpenMC statepoints are processed independently, even when no MC/DC output is available.
 
-## Quick local example
+To process and collect all suites instead, run `python process.py` from the repository root. Find the SINBAD plots in `results/validation/sinbad/comparison/`.
 
-Run the commands from this suite directory with your [MC/DC environment](../../README.md#quick-local-example) active.
-Launching here runs only this suite, regardless of the top-level `SUITES` list.
-Set `MCDC_LIB` to the directory containing MC/DC’s native nuclear-data library.
+## Optional runs
 
-For a small workflow test, set [task.yaml](task.yaml) to run only the FNG/TUD SiC P1 case with 100,000 particles per batch.
+- **Cluster** — For a [configured platform](../../README.md#quick-run-on-a-platform), add `N_node` and `walltime` (hours) to each case. Run `python launch.py --platform <name>` and append `--target gpu` for GPUs. Move existing outputs aside before switching platforms or targets.
+- **OpenMC** — Install OpenMC with its development files, CMake 3.22 or newer, and a C++17 compiler. Set `OPENMC_CROSS_SECTIONS` to your library’s `cross_sections.xml`. Run `python input.py && openmc` from the case’s `openmc_/` directory.
+
+## Local example
+
+To run FNG/TUD SiC P1 with 100,000 particles per batch, use this [task.yaml](task.yaml).
 
 ```yaml
 fng-tud-sic:
@@ -31,43 +32,8 @@ fng-tud-sic:
     N_particle: 100_000
 ```
 
-Launch the study locally with one CPU process.
-The launcher runs MC/DC in the case’s `mcdc/` subdirectory when present, or in the case directory otherwise.
-
 ```bash
+python cases/fng-tud-sic/import_reference.py --reference /path/to/sinbad
 python launch.py
+python process.py
 ```
-
-After the study finishes, run `python process.py` from this suite directory.
-It processes each case with an output matching `task.yaml` and writes comparison plots to `results/comparison/`.
-
-You can also run `python process.py` from the repository root to process and collect all registered suites.
-Find the SINBAD plots in `results/validation/sinbad/comparison/` and a copy of `task.yaml` in `results/validation/sinbad/`.
-
-## OpenMC comparison run
-
-For cases with an `openmc_/` subdirectory, run OpenMC separately from the MC/DC workflow.
-The example below uses OpenMC 0.16.0 with its development files, CMake 3.22 or newer, a C++17 compiler, and `OPENMC_CROSS_SECTIONS` set to your library’s `cross_sections.xml`.
-
-```bash
-cd cases/fng-tud-sic/p1/openmc_
-python input.py
-openmc
-```
-
-Run OpenMC before processing the study.
-The benchmark processor includes the matching OpenMC results automatically when available.
-
-## Quick run on a platform
-
-To run the same example on a [configured platform](../../README.md#quick-run-on-a-platform), add `N_node` and `walltime` (hours) under `p1` in `task.yaml`.
-For example, request one node and 30 minutes with `N_node: 1` and `walltime: 0.5`.
-
-```bash
-python launch.py --platform dane
-```
-
-To run on GPUs instead, use `python launch.py --platform tuolumne --target gpu`.
-The launcher skips completed cases. Move existing case outputs aside before rerunning on a different platform or target.
-
-Process the results as above.

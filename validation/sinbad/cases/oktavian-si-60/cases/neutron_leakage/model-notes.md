@@ -1,0 +1,8 @@
+- **Primary references** — SINBAD experiment description and measured neutron leakage spectrum for the 60 cm silicon sphere.
+- **Secondary reference** — SINBAD’s MCNP model for geometry and isotope densities.
+- **Comparison range** — We use all complete experimental bins above 3 MeV (3.0288–20.25 MeV). Below about 3 MeV, room scattering and background subtraction are poorly characterized.
+- **D–T peak** — The time-of-flight resolution function for the 55° detector is unavailable, so we compare the calculated spectrum without instrumental broadening. This can make the calculated peak narrower and taller than the measured peak.
+- **Pre-collimator** — We follow MCNP and use paraffin for the second layer. The experiment description specifies polyethylene.
+- **Silicon** — We treat the granular silicon as a homogeneous material and neglect trace impurities.
+- **Vessel steel** — We follow MCNP and include manganese. The experiment description lists only iron, chromium and nickel.
+- **Source** — We replace MCNP’s circular emission spot on the target surface with an equal-area square spanning the target thickness.

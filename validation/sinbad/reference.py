@@ -33,9 +33,9 @@ def reference_inputs(token):
 
 def save_reference(benchmark, **data):
     """Replace the previous import only after the new file is complete."""
-    destination = benchmark / "reference.npz"
+    destination = benchmark / "benchmark_data_reference.npz"
     with TemporaryDirectory(dir=benchmark) as temp:
-        output = Path(temp) / "reference.npz"
+        output = Path(temp) / destination.name
         np.savez(output, **data)
         output.chmod(0o600)
         output.replace(destination)

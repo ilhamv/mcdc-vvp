@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(oktavian_source LANGUAGES C CXX)
+find_package(HDF5 REQUIRED COMPONENTS C HL)
+find_package(OpenMC REQUIRED)
+add_library(oktavian_source MODULE source.cpp)
+target_compile_features(oktavian_source PRIVATE cxx_std_17)
+target_link_libraries(oktavian_source PRIVATE OpenMC::libopenmc)
+set_target_properties(oktavian_source PROPERTIES PREFIX "" SUFFIX ".so")

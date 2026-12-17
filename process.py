@@ -23,8 +23,12 @@ for suite in ALL_SUITES:
     if not suite_dir.is_dir():
         raise FileNotFoundError(f"Suite directory not found: {suite_dir}")
 
-    # Each suite selects matching files from its current task configuration.
-    if processor.is_file() and any((suite_dir / "cases").rglob("output_*.h5")):
+    # SINBAD also processes OpenMC results without a matching MC/DC run.
+    cases = suite_dir / "cases"
+    if processor.is_file() and (
+        any(cases.rglob("output_*.h5"))
+        or (suite == "validation/sinbad" and any(cases.rglob("statepoint.30.h5")))
+    ):
         print("=" * 80)
         print(f"Processing suite: {suite}")
         print("=" * 80)

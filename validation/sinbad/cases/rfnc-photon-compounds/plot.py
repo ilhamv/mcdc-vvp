@@ -10,7 +10,7 @@ import numpy as np
 # Input and experimental data
 # ======================================================================================
 
-with np.load(Path(__file__).with_name("reference.npz")) as reference:
+with np.load(Path(__file__).with_name("benchmark_data_reference.npz")) as reference:
     data = reference["spectra"]
     relative_uncertainty = float(reference["relative_uncertainty"])
 
