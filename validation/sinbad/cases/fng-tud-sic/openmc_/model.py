@@ -21,7 +21,7 @@ def build_model(depth):
 
     settings = openmc.Settings()
     settings.run_mode = "fixed source"
-    settings.particles = 10_000_000
+    settings.particles = 100_000_000
     settings.batches = 30
 
     # Each source carries a curve of (cosine, joint density, energy in eV).

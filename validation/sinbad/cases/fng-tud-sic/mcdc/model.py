@@ -68,7 +68,7 @@ def build_model(label, depth):
         energy=np.array([0.0, EXPERIMENT_ENERGY_EDGES_MEV[0] * 1.0e6, np.inf]),
     )
 
-    simulation.settings.N_particle = 10_000_000
+    simulation.settings.N_particle = 100_000_000
     simulation.settings.N_batch = 30
     simulation.settings.output_name = "output"
     return simulation
