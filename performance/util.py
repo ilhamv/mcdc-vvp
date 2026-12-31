@@ -34,25 +34,25 @@ def performance_tasks(config, N_node_max=NODE_COUNTS[-1], platform=None):
         nodes = [n for n in NODE_COUNTS if n <= limit]
         walltimes = settings.get("walltime", DEFAULT_WALLTIMES)
 
-        for method, baselines in settings["N_particle_base"].items():
+        baseline = settings["N_particle_base"]
+        if type(baseline) is not int or baseline <= 0:
+            raise ValueError(
+                f"{case_name}: N_particle_base must be a positive integer."
+            )
+
+        for method, platforms in settings["methods"].items():
             if (
                 not isinstance(method, str)
                 or Path(method).name != method
                 or method in ("", ".", "..")
             ):
                 raise ValueError(f"{case_name}: invalid method name {method!r}.")
-            if not isinstance(baselines, dict):
-                raise ValueError(
-                    f"{case_name}/{method}: expected baselines by platform."
-                )
+            if not isinstance(platforms, list):
+                raise ValueError(f"{case_name}/{method}: expected a list of platforms.")
 
-            for machine, baseline in baselines.items():
+            for machine in platforms:
                 if platform is not None and machine != platform:
                     continue
-                if type(baseline) is not int or baseline <= 0:
-                    raise ValueError(
-                        f"{case_name}/{method}/{machine}: expected a positive particle count."
-                    )
                 counts = [1] if machine == "local" else nodes
                 for N_node, multiplier in product(counts, WORKLOAD_MULTIPLIERS):
                     task = performance_task(

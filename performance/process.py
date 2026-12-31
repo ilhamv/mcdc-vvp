@@ -32,13 +32,13 @@ def main():
         "--workload_factor",
         type=float,
         default=4.0,
-        help="Right-wing reduction factor (default: 4).",
+        help="Workload reduction factor for measured points (default: 4).",
     )
     parser.add_argument(
         "--workload_steps",
         type=int,
         default=4,
-        help="Maximum number of right-wing bars (default: 4).",
+        help="Number of workload reductions to check for measurements (default: 4).",
     )
     args = parser.parse_args()
     if not math.isfinite(args.workload_factor) or args.workload_factor <= 1:
@@ -223,7 +223,7 @@ def add_precision(suite_dir, records):
 
 # CSV output
 def write_records(path, records):
-    """Export measured or interpolated records with their provenance."""
+    """Export measurements with their source output paths."""
     with path.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(records[0]))
         writer.writeheader()

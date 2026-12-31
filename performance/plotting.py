@@ -4,7 +4,6 @@ from collections import defaultdict
 
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
-from matplotlib.patches import Patch
 import numpy as np
 
 COLORS = ("#0072B2", "#D55E00", "#009E73", "#8A52A1", "#CC79A7", "#555555")
@@ -67,7 +66,7 @@ def scaling_summary(records, comparison, destination, factor, steps):
             axis.text(
                 0.5,
                 0.5,
-                "No shared workload range",
+                "No shared measured workload",
                 transform=axis.transAxes,
                 ha="center",
             )
@@ -99,7 +98,6 @@ def scaling_summary(records, comparison, destination, factor, steps):
                         color=color,
                         edgecolor="#344254",
                         linewidth=1.8 if row["role"] == "main" else 0.4,
-                        hatch="///" if row["interpolated"] else None,
                     )
                     axis.annotate(
                         row["label"],
@@ -124,21 +122,6 @@ def scaling_summary(records, comparison, destination, factor, steps):
         ha="center",
         fontsize=11,
     )
-    figure.legend(
-        handles=[
-            Patch(facecolor="#d2d9e0", edgecolor="#344254", label="Measured"),
-            Patch(
-                facecolor="#d2d9e0",
-                edgecolor="#344254",
-                hatch="///",
-                label="Interpolated",
-            ),
-        ],
-        loc="lower center",
-        bbox_to_anchor=(0.5, 0.08),
-        ncols=2,
-        frameon=False,
-    )
     figure.text(
         0.05,
         0.03,
@@ -146,7 +129,7 @@ def scaling_summary(records, comparison, destination, factor, steps):
         + "\nLeft + M: direct weak scaling. M + right: indirect strong-scaling evidence. FOM also depends on precision.",
         fontsize=9,
     )
-    figure.subplots_adjust(top=0.83, bottom=0.29, wspace=0.27)
+    figure.subplots_adjust(top=0.83, bottom=0.22, wspace=0.27)
     finish_figure(figure, destination / "scaling_summary.png")
     return rows
 
@@ -212,104 +195,54 @@ def draw_curves(axis, curves, metric, ylabel, logarithmic=False):
     style_axis(axis)
 
 
-# Workload selection and interpolation
+# Measured workloads shared across curves
 def summary_points(curves, factor, steps):
-    """Choose shared workloads for both wings, stopping before extrapolation."""
+    """Match weak scaling across all curves and smaller workloads at maximum nodes."""
+    measured = {
+        key: {r["histories_per_node"]: r for r in curve}
+        for key, curve in curves.items()
+    }
+    shared = set.intersection(*(set(points) for points in measured.values()))
+    if not shared:
+        return [], "No measured workload per node is shared by all curves."
+    h_max = max(shared)
+
     groups = sorted({key[:-1] for key in curves})
     maximum_nodes = {
         group: max(key[-1] for key in curves if key[:-1] == group) for group in groups
     }
-    h_max = min(curve[-1]["histories_per_node"] for curve in curves.values())
-    h_min = max(curve[0]["histories_per_node"] for curve in curves.values())
-    if h_min > h_max:
-        return (
-            [],
-            "No common histories-per-node range; collect overlap data or select compatible studies.",
-        )
-    right_min = max(
-        curves[(*group, nodes)][0]["histories_per_node"]
-        for group, nodes in maximum_nodes.items()
-    )
     workloads = []
     for step in range(1, steps + 1):
         workload = h_max / factor**step
-        if workload < right_min:
-            break
-        workloads.append(workload)
+        if all(
+            workload in measured[(*group, nodes)]
+            for group, nodes in maximum_nodes.items()
+        ):
+            workloads.append((workload, f"r{step}"))
+
     rows = []
     for group, max_nodes in maximum_nodes.items():
-        platform, target, method = group
         selections = [
             (key[-1], h_max, "weak", str(key[-1]))
             for key in curves
             if key[:-1] == group and key[-1] < max_nodes
         ]
         selections.append((max_nodes, h_max, "main", "M"))
-        selections.extend(
-            (max_nodes, h, "workload", f"r{i}") for i, h in enumerate(workloads, 1)
-        )
+        selections.extend((max_nodes, h, "workload", label) for h, label in workloads)
         for nodes, h, role, label in selections:
             rows.append(
                 {
-                    "platform": platform,
-                    "target": target,
-                    "method": method,
                     "role": role,
                     "label": label,
                     "h_max": h_max,
                     "workload_fraction": h / h_max,
-                    **sample_curve(curves[(*group, nodes)], h * nodes),
+                    **measured[(*group, nodes)][h],
                 }
             )
-    note = f"Common maximum: {h_max:,.6g} histories/node; rightward workload reduction: ×{factor:g}."
-    if len(workloads) < steps:
-        note += f" Right wing limited to {len(workloads)} supported steps (no extrapolation)."
+    note = f"M: {h_max:,.6g} histories/node."
+    for h, label in workloads:
+        note += f"  {label} = M/{h_max / h:g}."
     return rows, note
-
-
-def sample_curve(curve, histories):
-    """Interpolate runtime and precision inside one measured bracket only."""
-    counts = np.array([r["N_history"] for r in curve], dtype=float)
-    if histories < counts[0] or histories > counts[-1]:
-        raise ValueError("Requested summary point requires extrapolation.")
-    index = int(np.searchsorted(counts, histories))
-    if counts[index] == histories:
-        lower = upper = curve[index]
-        fraction = 0.0
-    else:
-        lower, upper = curve[index - 1], curve[index]
-        fraction = (histories - lower["N_history"]) / (
-            upper["N_history"] - lower["N_history"]
-        )
-    runtime = lower["runtime_total"] + fraction * (
-        upper["runtime_total"] - lower["runtime_total"]
-    )
-    # Never bridge an invalid variance estimate by skipping to a farther point.
-    precision = float("nan")
-    if all(np.isfinite(r["precision"]) and r["precision"] > 0 for r in (lower, upper)):
-        precision = lower["precision"] + fraction * (
-            upper["precision"] - lower["precision"]
-        )
-    nodes = lower["N_node"]
-    return {
-        "N_node": nodes,
-        "N_history": histories,
-        "histories_per_node": histories / nodes,
-        "runtime_total": runtime,
-        "precision": precision,
-        "precision_rate": precision / histories,
-        "tracking_rate_per_node": histories / (nodes * runtime),
-        "fom_per_node": precision / (nodes * runtime),
-        "interpolated": lower is not upper,
-        "interpolation": (
-            "linear runtime and precision" if lower is not upper else "none"
-        ),
-        "lower_N_history": lower["N_history"],
-        "upper_N_history": upper["N_history"],
-        "lower_output": lower["output_file"],
-        "upper_output": upper["output_file"],
-        "reference_file": lower["reference_file"],
-    }
 
 
 # Figure formatting and export
